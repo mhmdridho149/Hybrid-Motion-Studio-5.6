@@ -1,0 +1,33 @@
+{
+  "_catatan": "Salin ke proyek/<slug>/profil.json. Semua field opsional.",
+  "nama_proyek": "Nama Proyek Anda",
+  "akun": [],
+  "bahasa": "id",
+  "kata_per_menit": 140,
+  "durasi_target": [
+    30,
+    60
+  ],
+  "subtitle": {
+    "preset": "tegas",
+    "font": "Inter ExtraBold",
+    "ukuran": 68
+  },
+  "audio": {
+    "lufs_vokal": -14,
+    "true_peak": -1.5,
+    "lufs_ambien": -30,
+    "lufs_musik": -26,
+    "sfx": true,
+    "volume_sfx": 1.35,
+    "vo_clean_file": "auto",
+    "vo_clean_offset": 0.0,
+    "duck_threshold": 0.02,
+    "duck_gain": 0.38
+  },
+  "ekspor": {
+    "lebar": 1080,
+    "crf": 19,
+    "preset": "fast"
+  }
+}

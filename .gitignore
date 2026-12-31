@@ -1,0 +1,7 @@
+.venv/
+__pycache__/
+*.pyc
+_github_artifacts/
+_gdrive_tmp/
+.DS_Store
+Thumbs.db

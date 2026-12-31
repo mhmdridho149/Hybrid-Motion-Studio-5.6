@@ -1,0 +1,1 @@
+Buat satu folder proyek per video. Isi raw.mp4, vo_clean.wav (opsional), sub.srt, scene_plan.json, dan aset pendukung.

@@ -1,0 +1,14 @@
+{
+  "name": "hybrid-motion-studio",
+  "version": "5.6.0",
+  "private": true,
+  "description": "Node is used only for offline JavaScript syntax checks; rendering is Python/Playwright/FFmpeg.",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "check:particles": "node --check engine/assets/particles-engine.js",
+    "check:stage": "python engine/scripts/check_stage_js.py"
+  },
+  "dependencies": {}
+}

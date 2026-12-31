@@ -1,0 +1,7 @@
+# Runtime baseline from the supplied Python 3.13 environment.
+# Keep Playwright and its Chromium browser in sync; rerun `python -m playwright install chromium`
+# after changing the Playwright version.
+numpy==2.5.5
+Pillow==13.0.0
+opencv-python-headless==5.1.0.95
+playwright==1.66.1

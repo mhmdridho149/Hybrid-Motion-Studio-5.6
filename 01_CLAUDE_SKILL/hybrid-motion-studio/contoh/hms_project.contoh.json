@@ -1,0 +1,7 @@
+{
+  "_catatan": "OPSIONAL. Taruh sebagai hms_project.json di folder proyek HANYA bila auto-discovery menemukan lebih dari satu kandidat video/audio/transkrip. Isi hanya kunci yang ambigu; nama file bebas.",
+  "video": "IMG_4821.mp4",
+  "enhanced_audio": "hasil-enhanced.wav",
+  "transcript": "transkrip-final.srt",
+  "words": "transkrip-final.words.json"
+}

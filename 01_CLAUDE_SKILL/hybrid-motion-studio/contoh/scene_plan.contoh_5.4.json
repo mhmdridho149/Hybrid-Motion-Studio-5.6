@@ -1,0 +1,138 @@
+{
+  "versi": 5,
+  "slug": "contoh-zspace",
+  "pilar": "Refleksi",
+  "humor_mode": "mati",
+  "durasi": 12.0,
+  "tema": "hening",
+  "kata_kunci": ["refleksi", "langkah kecil"],
+  "potong": [],
+  "benih": 29,
+  "matting": {
+    "enabled": true,
+    "engine": "modnet",
+    "model": "u2netp",
+    "max_width": 576,
+    "sample_every": 5,
+    "background": "mesh-glow",
+    "edge_feather": 1.2
+  },
+  "particles": "ambient-dust",
+  "adegan": [
+    {
+      "id": 1,
+      "mulai": 0.0,
+      "selesai": 3.0,
+      "komposisi": "depth_sandwich",
+      "mode_visual": "A",
+      "judul": "Mulai dari yang kecil",
+      "teks": ["SATU LANGKAH", "HARI INI"],
+      "particles": "ambient-dust",
+      "particle_density": 0.42,
+      "fx": [
+        {
+          "id": "FX_PUNCH_IN",
+          "params": {
+            "amount": 0.06,
+            "decay": 0.6
+          }
+        },
+        {
+          "id": "FX_BG_DEPTH"
+        }
+      ],
+      "mg": [
+        {
+          "id": "MG_HOOK_BANNER",
+          "params": {
+            "text": "SEBUAH AWAL YANG BAIK"
+          }
+        },
+        {
+          "id": "MG_GLASS_CARD",
+          "params": {
+            "title": "Pesan Utama",
+            "text": "Mulai dari hal yang mampu dilakukan."
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "mulai": 3.0,
+      "selesai": 7.0,
+      "komposisi": "diorama_25d",
+      "mode_visual": "B",
+      "judul": "Perjalanan dibangun bertahap",
+      "latar": "alam",
+      "ikon": ["leaf", "sun", "target"],
+      "particles": "rising-sparks",
+      "particle_density": 0.38,
+      "fx": [
+        {
+          "id": "FX_DRIFT_25D",
+          "params": {
+            "amount": 9
+          }
+        }
+      ],
+      "mg": [
+        {
+          "id": "MG_PROGRESS",
+          "params": {
+            "label": "LANGKAH KECIL",
+            "value": 68
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "mulai": 7.0,
+      "selesai": 10.0,
+      "komposisi": "split_screen",
+      "mode_visual": "C",
+      "judul": "Tetap tenang dan fokus",
+      "fokus_y": 0.34,
+      "particles": "rain-mist",
+      "particle_density": 0.32,
+      "mg": [
+        {
+          "id": "MG_PHONE_MOCKUP",
+          "params": {
+            "header": "Catatan Hari Ini",
+            "messages": [
+              "Satu tujuan",
+              "Satu tindakan",
+              "Lanjutkan dengan sabar"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "mulai": 10.0,
+      "selesai": 12.0,
+      "komposisi": "aroll",
+      "mode_visual": "A",
+      "zoom": 1.025,
+      "particles": "ambient-dust",
+      "particle_density": 0.25,
+      "sfx": [
+        {
+          "name": "wisdom_chime",
+          "at": 0.35,
+          "volume": 0.3
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "detik": 1.2,
+    "teks": "MULAI DARI YANG KECIL",
+    "layout": "left",
+    "text_side": "auto"
+  },
+  "version": "5.4"
+}

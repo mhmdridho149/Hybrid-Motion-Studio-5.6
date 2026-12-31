@@ -1,0 +1,1697 @@
+<!doctype html>
+<html lang="id">
+
+<head>
+  <meta charset="utf-8">
+  <style>
+    @font-face {
+      font-family: 'Inter Studio';
+      src: url('../assets/fonts/Inter-SemiBold.otf');
+      font-weight: 600
+    }
+
+    @font-face {
+      font-family: 'Inter Studio';
+      src: url('../assets/fonts/Inter-ExtraBold.otf');
+      font-weight: 800
+    }
+
+    :root {
+      --bg: #141026;
+      --bg2: #4a2545;
+      --kartu: rgba(24, 18, 40, .62);
+      --teks: #fff8ef;
+      --aksen: #ffb13d;
+      --aksen2: #ff5d73;
+      --sudut: 34px;
+      --garis: 3px;
+      --bayang: .5;
+      --font: 'Inter Studio', sans-serif;
+      /* KONTRAK z-order: L2/L3 belakang < L4 subjek (kompositor) < L5 depan < overlay */
+      --z-behind: 10;
+      --z-subject: 40;
+      --z-front: 60;
+      --z-top: 90
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0
+    }
+
+    html,
+    body {
+      width: 1080px;
+      height: 1920px;
+      overflow: hidden;
+      background: transparent;
+      font-family: var(--font);
+      color: var(--teks)
+    }
+
+    #camera-stage {
+      perspective: 1000px;
+      transform-style: preserve-3d;
+      isolation: isolate
+    }
+
+    .adegan {
+      transform-style: preserve-3d;
+      transform-origin: 50% 48%;
+      will-change: transform, opacity;
+      backface-visibility: hidden
+    }
+
+    #far {
+      z-index: 1;
+      pointer-events: none
+    }
+
+    #behind {
+      z-index: var(--z-behind);
+      transform-style: preserve-3d
+    }
+
+    #front {
+      z-index: var(--z-front);
+      transform-style: preserve-3d
+    }
+
+    #top {
+      z-index: var(--z-top);
+      pointer-events: none
+    }
+
+    #particle-canvas {
+      width: 1080px;
+      height: 1920px;
+      display: block;
+      opacity: 1
+    }
+
+    .mg-glass {
+      left: 70px;
+      top: 330px;
+      width: 470px;
+      padding: 28px 32px;
+      border: 1px solid rgba(255, 255, 255, .22);
+      border-radius: 28px;
+      background: rgba(255, 255, 255, .13);
+      backdrop-filter: blur(16px);
+      box-shadow: 0 25px 65px rgba(0, 0, 0, .28)
+    }
+
+    .mg-glass b {
+      font-size: 42px;
+      display: block;
+      margin-bottom: 10px
+    }
+
+    .mg-glass p {
+      font-size: 27px;
+      line-height: 1.3
+    }
+
+    .mg-phone {
+      left: 630px;
+      top: 390px;
+      width: 330px;
+      height: 660px;
+      border: 8px solid rgba(255, 255, 255, .78);
+      border-radius: 48px;
+      background: rgba(8, 14, 25, .88);
+      padding: 55px 22px 26px;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, .42)
+    }
+
+    .mg-phone:before {
+      content: "";
+      position: absolute;
+      top: 18px;
+      left: 115px;
+      width: 82px;
+      height: 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, .5)
+    }
+
+    .mg-phone .phone-head {
+      font-size: 27px;
+      font-weight: 800;
+      margin-bottom: 22px
+    }
+
+    .mg-phone .phone-msg {
+      padding: 16px 18px;
+      margin: 12px 0;
+      border-radius: 18px;
+      background: rgba(255, 255, 255, .12);
+      font-size: 22px;
+      line-height: 1.25
+    }
+
+    .mg-phone .phone-msg.self {
+      background: var(--aksen);
+      color: #17131b;
+      margin-left: 32px
+    }
+
+    .mg-progress {
+      left: 65px;
+      right: 65px;
+      bottom: 570px;
+      padding: 18px 22px;
+      border-radius: 18px;
+      background: rgba(10, 14, 24, .78)
+    }
+
+    .mg-progress b {
+      font-size: 28px
+    }
+
+    .mg-progress .track {
+      height: 14px;
+      background: rgba(255, 255, 255, .15);
+      border-radius: 12px;
+      margin-top: 12px;
+      overflow: hidden
+    }
+
+    .mg-progress .fill {
+      height: 100%;
+      background: var(--aksen);
+      transform-origin: left
+    }
+
+    .mg-highlight {
+      left: 65px;
+      top: 1150px;
+      width: 820px;
+      height: 14px;
+      background: var(--aksen);
+      border-radius: 20px;
+      transform-origin: left;
+      opacity: .8
+    }
+
+    .icon-tabler,
+    .ikon svg {
+      stroke: currentColor;
+      stroke-linecap: round;
+      stroke-linejoin: round
+    }
+
+    .parallax {
+      transform-style: preserve-3d
+    }
+
+    #camera-stage {
+      position: relative;
+      width: 1080px;
+      height: 1920px
+    }
+
+    .lapis {
+      position: absolute;
+      inset: 0;
+      overflow: hidden
+    }
+
+    .adegan {
+      position: absolute;
+      inset: 0;
+      display: none
+    }
+
+    .kartu {
+      position: absolute;
+      top: 290px;
+      width: 470px;
+      padding: 34px;
+      background: var(--kartu);
+      border: var(--garis) solid rgba(255, 255, 255, .22);
+      border-radius: var(--sudut);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, var(--bayang))
+    }
+
+    .kartu.kiri {
+      left: 65px
+    }
+
+    .kartu.kanan {
+      left: 437px
+    }
+
+    .judul {
+      font-weight: 800;
+      font-size: 58px;
+      line-height: 1.12;
+      overflow-wrap: normal
+    }
+
+    .aksen {
+      color: var(--aksen)
+    }
+
+    .garis-aksen {
+      width: 90px;
+      height: 10px;
+      border-radius: 5px;
+      background: var(--aksen);
+      margin: 18px 0
+    }
+
+    .ikon {
+      display: inline-block;
+      color: var(--aksen);
+      width: 130px;
+      height: 130px
+    }
+
+    .ikon svg {
+      width: 100%;
+      height: 100%
+    }
+
+    .ilustrasi svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible
+    }
+
+    /* data */
+    .batang {
+      display: flex;
+      align-items: flex-end;
+      gap: 22px;
+      height: 300px;
+      margin-top: 20px
+    }
+
+    .batang>div {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      gap: 8px;
+      height: 100%
+    }
+
+    .batang i {
+      display: block;
+      width: 100%;
+      background: var(--aksen);
+      border-radius: 10px 10px 0 0;
+      transform-origin: bottom
+    }
+
+    .batang>div:nth-child(even) i {
+      background: var(--aksen2)
+    }
+
+    .batang b {
+      font-size: 34px
+    }
+
+    .batang small {
+      font-size: 24px;
+      text-align: center;
+      line-height: 1.1
+    }
+
+    .angka {
+      font-size: 120px;
+      font-weight: 800;
+      color: var(--aksen);
+      line-height: 1.05
+    }
+
+    .sumber {
+      font-size: 22px;
+      opacity: .75;
+      margin-top: 14px;
+      font-weight: 600
+    }
+
+    /* ui */
+    .gelembung {
+      padding: 20px 26px;
+      border-radius: 28px 28px 28px 6px;
+      background: rgba(255, 255, 255, .14);
+      font-size: 34px;
+      font-weight: 600;
+      line-height: 1.25;
+      margin-top: 16px
+    }
+
+    .gelembung.saya {
+      background: var(--aksen);
+      color: #161014;
+      border-radius: 28px 28px 6px 28px;
+      margin-left: 50px
+    }
+
+    .gelembung small {
+      display: block;
+      font-size: 22px;
+      opacity: .7
+    }
+
+    .notif {
+      display: flex;
+      gap: 18px;
+      padding: 22px;
+      border-radius: 26px;
+      background: rgba(255, 255, 255, .14);
+      margin-top: 16px
+    }
+
+    .notif .titik {
+      flex: none;
+      width: 54px;
+      height: 54px;
+      border-radius: 15px;
+      background: var(--aksen)
+    }
+
+    .notif div {
+      font-size: 31px;
+      font-weight: 600;
+      line-height: 1.2
+    }
+
+    .notif small {
+      display: block;
+      font-size: 22px;
+      opacity: .7
+    }
+
+    .kutipan {
+      font-size: 44px;
+      font-weight: 600;
+      line-height: 1.3
+    }
+
+    .kutipan:before {
+      content: '“';
+      display: block;
+      font-size: 110px;
+      line-height: .7;
+      color: var(--aksen)
+    }
+
+    /* depth */
+    .raksasa {
+      position: absolute;
+      left: 65px;
+      width: 842px;
+      top: 330px;
+      text-align: center;
+      font-weight: 800;
+      line-height: .94;
+      text-transform: uppercase;
+      text-shadow: 0 14px 40px rgba(0, 0, 0, .45)
+    }
+
+    .raksasa span {
+      display: block;
+      white-space: nowrap
+    }
+
+    /* split */
+    .panel {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1080px;
+      height: 864px;
+      background: linear-gradient(160deg, var(--bg), var(--bg2));
+      border-bottom: var(--garis) solid var(--aksen)
+    }
+
+    .isi-panel {
+      position: absolute;
+      left: 65px;
+      top: 285px;
+      width: 842px;
+      height: 555px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px
+    }
+
+    .isi-panel .ilustrasi {
+      flex: 1;
+      min-height: 0
+    }
+
+    /* penuh */
+    .penuh {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(170deg, var(--bg), var(--bg2));
+      overflow: hidden
+    }
+
+    .kepala {
+      position: absolute;
+      left: 65px;
+      top: 300px;
+      width: 842px;
+      text-align: center
+    }
+
+    .kepala .judul {
+      font-size: 88px
+    }
+
+    .parallax {
+      position: absolute;
+      left: -200px;
+      top: 0;
+      width: 1480px;
+      height: 1920px;
+      transform-style: preserve-3d;
+      backface-visibility: hidden
+    }
+
+    .tengah {
+      position: absolute;
+      left: 65px;
+      width: 842px;
+      top: 640px;
+      height: 640px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 40px
+    }
+
+    .kertas-bayang {
+      position: absolute;
+      left: 100px;
+      top: 610px;
+      width: 772px;
+      height: 720px;
+      filter: drop-shadow(0 30px 34px rgba(0, 0, 0, .55))
+    }
+
+    .kertas {
+      position: absolute;
+      inset: 0;
+      background: #f4efe4 url('../assets/textures/paper_grain.png');
+      background-blend-mode: multiply;
+      color: #221c1a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 52px;
+      gap: 30px
+    }
+
+    .kertas .ikon {
+      color: #2a2230;
+      width: 240px;
+      height: 240px
+    }
+
+    .kertas img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover
+    }
+
+    .selotip {
+      position: absolute;
+      width: 220px;
+      height: 64px;
+      background: rgba(245, 226, 170, .82);
+      top: 580px
+    }
+
+    .tipo {
+      position: absolute;
+      left: 65px;
+      width: 842px;
+      top: 420px;
+      height: 860px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 8px
+    }
+
+    .tipo span {
+      display: block;
+      font-weight: 800;
+      text-transform: uppercase;
+      white-space: nowrap;
+      line-height: 1.05
+    }
+
+    .slot {
+      position: absolute;
+      left: 65px;
+      width: 842px;
+      top: 640px;
+      height: 640px
+    }
+
+    /* Reusable motion graphics library */
+    .mg {
+      position: absolute;
+      z-index: 30;
+      pointer-events: none
+    }
+
+    .mg-banner {
+      left: 65px;
+      top: 280px;
+      max-width: 842px;
+      padding: 22px 30px;
+      border-radius: 18px;
+      background: var(--aksen);
+      color: #161014;
+      font-size: 38px;
+      font-weight: 800;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, .22)
+    }
+
+    .mg-vox {
+      left: 65px;
+      bottom: 500px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      padding: 16px 22px;
+      border-radius: 18px;
+      background: rgba(8, 12, 22, .72);
+      font-size: 21px;
+      letter-spacing: 2px
+    }
+
+    .mg-wave {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      gap: 5px
+    }
+
+    .mg-wave i {
+      display: block;
+      width: 5px;
+      border-radius: 5px;
+      background: var(--aksen)
+    }
+
+    .mg-kinetic {
+      left: 65px;
+      right: 173px;
+      bottom: 430px;
+      padding: 16px 22px;
+      border-left: 8px solid var(--aksen);
+      background: rgba(8, 12, 22, .78);
+      font-size: 39px;
+      font-weight: 800;
+      line-height: 1.12
+    }
+
+    .mg-stat {
+      left: 65px;
+      top: 900px;
+      min-width: 360px;
+      padding: 24px 30px;
+      border-radius: 24px;
+      background: rgba(8, 12, 22, .82);
+      text-align: center
+    }
+
+    .mg-stat b {
+      display: block;
+      font-size: 116px;
+      line-height: 1;
+      color: var(--aksen)
+    }
+
+    .mg-stat small {
+      font-size: 28px;
+      font-weight: 700
+    }
+
+    .mg-callout {
+      left: 65px;
+      top: 900px;
+      display: flex;
+      align-items: center;
+      gap: 18px
+    }
+
+    .mg-pin {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--aksen);
+      box-shadow: 0 0 0 12px rgba(255, 255, 255, .13)
+    }
+
+    .mg-callout span:last-child {
+      padding: 15px 22px;
+      background: rgba(8, 12, 22, .86);
+      border-radius: 14px;
+      font-size: 30px;
+      font-weight: 700
+    }
+
+    .mg-lower {
+      left: 65px;
+      bottom: 390px;
+      padding: 18px 26px;
+      border-left: 8px solid var(--aksen);
+      background: rgba(8, 12, 22, .82);
+      min-width: 520px
+    }
+
+    .mg-lower small {
+      display: block;
+      font-size: 20px;
+      letter-spacing: 3px;
+      opacity: .8
+    }
+
+    .mg-lower b {
+      display: block;
+      font-size: 36px;
+      line-height: 1.18
+    }
+
+    .mg-dust {
+      inset: 0;
+      overflow: hidden
+    }
+
+    .mg-dust i {
+      position: absolute;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--aksen);
+      opacity: .55;
+      filter: blur(1px)
+    }
+
+    .mg-grain {
+      inset: 0;
+      background-image: url('../assets/textures/paper_grain.png');
+      background-size: 512px 512px;
+      opacity: .09;
+      mix-blend-mode: soft-light
+    }
+
+    .mg-ticker {
+      left: 0;
+      right: 0;
+      bottom: 250px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+      background: rgba(8, 12, 22, .86);
+      border-top: var(--garis) solid var(--aksen);
+      border-bottom: var(--garis) solid var(--aksen)
+    }
+
+    .mg-ticker .run {
+      display: flex;
+      gap: 60px;
+      white-space: nowrap;
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      padding-left: 100%
+    }
+
+    .mg-quote {
+      left: 120px;
+      right: 120px;
+      top: 560px;
+      padding: 40px 44px;
+      border-left: 10px solid var(--aksen);
+      background: rgba(10, 14, 26, .72);
+      border-radius: 8px 24px 24px 8px
+    }
+
+    .mg-quote p {
+      font-size: 46px;
+      font-weight: 700;
+      line-height: 1.28
+    }
+
+    .mg-quote small {
+      display: block;
+      margin-top: 16px;
+      font-size: 26px;
+      opacity: .8
+    }
+
+    .mg-ba {
+      left: 65px;
+      right: 65px;
+      top: 520px;
+      display: flex;
+      gap: 14px
+    }
+
+    .mg-ba>div {
+      flex: 1;
+      padding: 22px;
+      border-radius: 20px;
+      background: rgba(10, 14, 24, .82);
+      text-align: center
+    }
+
+    .mg-ba b {
+      display: block;
+      font-size: 24px;
+      letter-spacing: 2px;
+      opacity: .8;
+      margin-bottom: 8px
+    }
+
+    .mg-ba span {
+      font-size: 34px;
+      font-weight: 800;
+      line-height: 1.2
+    }
+
+    .mg-ba .after {
+      background: var(--aksen);
+      color: #161014
+    }
+
+    .mg-check {
+      left: 90px;
+      top: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px
+    }
+
+    .mg-check .row {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 36px;
+      font-weight: 700
+    }
+
+    .mg-check .box {
+      position: relative;
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      border: 4px solid var(--aksen);
+      flex: none
+    }
+
+    .mg-check .box i {
+      position: absolute;
+      left: 13px;
+      top: 4px;
+      width: 14px;
+      height: 26px;
+      border: 5px solid var(--aksen);
+      border-top: 0;
+      border-left: 0;
+      transform: rotate(45deg) scale(0)
+    }
+
+    .mg-arrow {
+      left: 90px;
+      top: 840px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      max-width: 900px
+    }
+
+    .mg-arrow .step {
+      padding: 16px 24px;
+      border-radius: 16px;
+      background: rgba(10, 14, 24, .85);
+      font-size: 30px;
+      font-weight: 800
+    }
+
+    .mg-arrow .arrow {
+      font-size: 40px;
+      color: var(--aksen)
+    }
+
+    .mg-count {
+      left: 65px;
+      right: 65px;
+      top: 640px;
+      text-align: center
+    }
+
+    .mg-count b {
+      font-size: 300px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--aksen);
+      text-shadow: 0 18px 50px rgba(0, 0, 0, .5)
+    }
+
+    .mg-cta {
+      left: 290px;
+      top: 1180px;
+      padding: 24px 44px;
+      border-radius: 60px;
+      background: var(--aksen);
+      color: #161014;
+      font-size: 38px;
+      font-weight: 800;
+      text-align: center;
+      box-shadow: 0 18px 44px rgba(0, 0, 0, .3)
+    }
+
+    .mg-tl {
+      left: 65px;
+      right: 65px;
+      bottom: 520px
+    }
+
+    .mg-tl .track {
+      position: relative;
+      height: 10px;
+      background: rgba(255, 255, 255, .18);
+      border-radius: 10px
+    }
+
+    .mg-tl .fill {
+      height: 100%;
+      background: var(--aksen);
+      border-radius: 10px;
+      transform-origin: left
+    }
+
+    .mg-tl .dots {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 16px
+    }
+
+    .mg-tl .dots span {
+      font-size: 22px;
+      opacity: .85
+    }
+
+    .mg-pill {
+      left: 65px;
+      top: 760px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      max-width: 900px
+    }
+
+    .mg-pill span {
+      padding: 12px 22px;
+      border-radius: 40px;
+      background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .24);
+      font-size: 28px;
+      font-weight: 700
+    }
+
+    /* ---------- 5.6 ---------- */
+    .tata {
+      position: absolute;
+      inset: 0;
+      pointer-events: none
+    }
+
+    .tata .mg-glass {
+      background: rgba(8, 12, 22, .74)   /* terbaca di atas latar terang */
+    }
+
+    .kata {
+      display: inline-block;
+      font-style: normal;
+      white-space: pre
+    }
+
+    .blok-teks {
+      position: absolute;
+      left: 65px;
+      width: 842px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-shadow: 0 6px 24px rgba(0, 0, 0, .5)
+    }
+
+    .blok-teks.atas {
+      top: 285px
+    }
+
+    .blok-teks.bawah {
+      bottom: 500px
+    }
+
+    .blok-teks.tengah-v {
+      top: 760px
+    }
+
+    .blok-teks .judul {
+      font-size: 82px
+    }
+
+    .blok-teks .baris {
+      font-size: 52px;
+      font-weight: 600
+    }
+
+    .mg-title {
+      left: 65px;
+      top: 290px;
+      width: 842px;
+      text-align: center;
+      font-weight: 800;
+      line-height: 1.08;
+      text-shadow: 0 10px 32px rgba(0, 0, 0, .5)
+    }
+
+    .mg-words {
+      left: 65px;
+      top: 300px;
+      max-width: 842px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px 22px;
+      font-size: 72px;
+      font-weight: 800;
+      text-transform: uppercase;
+      text-shadow: 0 10px 30px rgba(0, 0, 0, .55)
+    }
+
+    .mg-words span:nth-child(even) {
+      color: var(--aksen)
+    }
+
+    .mg-mask {
+      left: 65px;
+      top: 300px;
+      max-width: 842px;
+      font-size: 64px;
+      font-weight: 800;
+      line-height: 1.14;
+      text-shadow: 0 8px 26px rgba(0, 0, 0, .5)
+    }
+
+    .mg-mask i.garis {
+      display: block;
+      height: 10px;
+      margin-top: 12px;
+      border-radius: 6px;
+      background: var(--aksen);
+      transform-origin: left
+    }
+
+    .mg-subcall {
+      top: 420px;
+      display: flex;
+      align-items: center;
+      gap: 0
+    }
+
+    .mg-subcall span {
+      padding: 14px 24px;
+      border-radius: 40px;
+      background: rgba(8, 12, 22, .86);
+      border: 3px solid var(--aksen);
+      font-size: 42px;
+      font-weight: 800;
+      max-width: 380px
+    }
+
+    .mg-subcall i {
+      display: block;
+      width: 70px;
+      height: 4px;
+      background: var(--aksen)
+    }
+
+    .mg-strip {
+      left: 65px;
+      width: 842px;
+      top: 1180px;
+      padding: 18px 26px;
+      border-radius: 18px;
+      background: rgba(8, 12, 22, .82);
+      border-bottom: 6px solid var(--aksen);
+      font-size: 36px;
+      font-weight: 800;
+      line-height: 1.2;
+      text-align: center
+    }
+
+    .mg-strip small {
+      display: block;
+      font-size: 20px;
+      letter-spacing: 3px;
+      color: var(--aksen)
+    }
+
+    .mg-frame {
+      z-index: 31
+    }
+
+    .mg-frame i {
+      position: absolute;
+      width: 54px;
+      height: 54px;
+      border: 7px solid var(--aksen)
+    }
+
+    .mg-frame i:nth-child(1) {
+      left: -14px;
+      top: -14px;
+      border-right: 0;
+      border-bottom: 0
+    }
+
+    .mg-frame i:nth-child(2) {
+      right: -14px;
+      top: -14px;
+      border-left: 0;
+      border-bottom: 0
+    }
+
+    .mg-frame i:nth-child(3) {
+      left: -14px;
+      bottom: -14px;
+      border-right: 0;
+      border-top: 0
+    }
+
+    .mg-frame i:nth-child(4) {
+      right: -14px;
+      bottom: -14px;
+      border-left: 0;
+      border-top: 0
+    }
+
+    .mg-frame.jendela .bar {
+      position: absolute;
+      left: 22px;
+      top: 18px;
+      display: flex;
+      gap: 10px
+    }
+
+    .mg-frame.jendela .bar u {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, .8)
+    }
+
+    .mg-frame.garis {
+      outline: 2px solid var(--aksen);
+      outline-offset: 12px
+    }
+
+    .mg-frame b {
+      position: absolute;
+      left: 22px;
+      bottom: 18px;
+      padding: 8px 18px;
+      border-radius: 12px;
+      background: rgba(8, 12, 22, .82);
+      font-size: 24px;
+      letter-spacing: 1px
+    }
+
+    .karakter {
+      position: absolute;
+      color: var(--aksen);
+      filter: drop-shadow(0 26px 22px rgba(0, 0, 0, .45))
+    }
+
+    .karakter svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible
+    }
+  </style>
+</head>
+
+<body>
+  <svg width="0" height="0" style="position:absolute">
+    <filter id="didih">
+      <feTurbulence id="turb" type="fractalNoise" baseFrequency="0.018" numOctaves="2" seed="1" result="n" />
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="9" xChannelSelector="R" yChannelSelector="G" />
+    </filter>
+  </svg>
+  <div id="camera-stage">
+    <div id="far" class="lapis"></div>
+    <div id="behind" class="lapis"></div>
+    <div id="front" class="lapis"></div>
+    <div id="top" class="lapis"><canvas id="particle-canvas" width="1080" height="1920"></canvas></div>
+  </div>
+  <script src="../assets/vendor/gsap.min.js"></script>
+  <script src="../assets/particles-engine.js"></script>
+  <script>
+    'use strict';
+    let CFG, LIST = [];
+    const PENUH = ['diorama_25d', 'paper_collage', 'kinetic_typo'];
+    const el = (tag, cls, parent, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; if (parent) parent.appendChild(e); return e; };
+    const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    function acak(seed) { let a = seed >>> 0; return () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    const sorot = (teks, aksen) => { const h = esc(teks); if (!aksen) return h; const re = new RegExp('(' + esc(aksen).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'i'); return h.replace(re, '<span class="aksen">$1</span>'); };
+    const judul = (s, p) => s.judul ? el('div', 'judul', p, sorot(s.judul, s.aksen)) : null;
+    const ikon = (nama, p) => el('div', 'ikon didih', p, CFG.ikon[nama] || '');
+
+    /* ---------- tipografi kinetik (5.6) ---------- */
+    const DARI = { naik: { y: 46 }, kiri: { x: -60 }, kanan: { x: 60 }, pop: { scale: .4 }, fade: {} };
+    function pecahKata(node) {
+      const hasil = [];
+      const jalan = n => [...n.childNodes].forEach(c => {
+        if (c.nodeType === 3) {
+          const frag = document.createDocumentFragment();
+          c.textContent.split(/(\s+)/).forEach(p => { if (!p) return; if (/^\s+$/.test(p)) el('bdi', '', frag, ' '); else hasil.push(el('i', 'kata', frag, esc(p))); });   /* spasi harus elemen: GSAP memindah node saat mengukur */
+          c.replaceWith(frag);
+        } else if (c.nodeType === 1) jalan(c);
+      });
+      jalan(node); return hasil;
+    }
+    const kunciTeks = x => String(x).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+    /* waktu kata: dari .words.json bila cocok persis, selain itu ritme stagger (tanpa klaim presisi) */
+    function animasiTeks(s, node, tl, at, bawaan) {
+      const cfg = Object.assign({ gaya: 'stagger', masuk: 'naik', ease: 'power2.out', stagger: .06, per_kata: true }, bawaan || {}, s.teks_anim || {});
+      if (cfg.gaya === 'none') return;
+      const dari = Object.assign({ opacity: 0 }, DARI[cfg.masuk] || DARI.naik);
+      const waktu = cfg.sinkron_kata === false ? null : (s._waktu || {})[kunciTeks(node.textContent)];
+      if (cfg.gaya === 'track') { tl.from(node, { letterSpacing: '0.2em', opacity: 0, duration: .5, ease: cfg.ease }, at); return; }
+      if (cfg.per_kata === false) { tl.from(node, Object.assign(dari, { duration: .36, ease: cfg.ease }), at); return; }
+      let kata = pecahKata(node);
+      const ketik = cfg.gaya === 'type' && node.textContent.length <= 28;
+      if (ketik) kata = kata.flatMap(w => { const huruf = [...w.textContent]; w.textContent = ''; return huruf.map(h => el('i', 'kata', w, esc(h))); });
+      kata.forEach((w, i) => {
+        const t = !ketik && waktu && waktu.length === kata.length ? waktu[i] : at + i * (ketik ? .035 : cfg.stagger);
+        if (ketik) tl.from(w, { opacity: 0, duration: .02 }, t);
+        else if (cfg.gaya === 'reveal') tl.fromTo(w, { clipPath: 'inset(0% 0% 100% 0%)', y: 26 }, { clipPath: 'inset(-25% -8% -25% -8%)', y: 0, duration: .36, ease: cfg.ease }, t);
+        else tl.from(w, Object.assign({}, dari, { duration: .34, ease: cfg.ease }), t);
+      });
+    }
+
+    /* ---------- mesin data ---------- */
+    function mesinData(d, p, tl) {
+      const sat = d.satuan || '';
+      const hitung = (node, akhir, at) => { const o = { v: 0 }; tl.to(o, { v: akhir, duration: 1.0, ease: 'power2.out', onUpdate: () => node.textContent = (Number.isInteger(akhir) ? Math.round(o.v) : o.v.toFixed(1)).toLocaleString('id-ID') + sat }, at); };
+      if (d.jenis === 'batang') {
+        const g = el('div', 'batang', p), maks = Math.max(...d.items.map(x => x.nilai)) || 1;
+        d.items.forEach((x, i) => { const k = el('div', '', g), b = el('b', '', k, '0'), bar = el('i', '', k); bar.style.height = Math.max(3, x.nilai / maks * 70) + '%'; el('small', '', k, esc(x.label)); tl.from(bar, { scaleY: 0, duration: .8, ease: 'power3.out' }, .35 + i * .12); hitung(b, x.nilai, .35 + i * .12); });
+      } else if (d.jenis === 'donat') {
+        const x = d.items[0], w = el('div', '', p, '<svg viewBox="0 0 200 200" width="300" height="300" style="display:block;margin:auto"><circle cx="100" cy="100" r="80" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="26"/><circle class="busur" cx="100" cy="100" r="80" fill="none" stroke="var(--aksen)" stroke-width="26" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 100 100)"/><text x="100" y="116" text-anchor="middle" fill="var(--teks)" font-size="44" font-weight="800">0</text></svg>');
+        el('div', 'sumber', p, esc(x.label)).style.fontSize = '30px';
+        tl.to(w.querySelector('.busur'), { attr: { 'stroke-dasharray': x.nilai + ' 100' }, duration: 1.1, ease: 'power2.out' }, .35); hitung(w.querySelector('text'), x.nilai, .35);
+      } else {
+        d.items.slice(0, 2).forEach((x, i) => { const n = el('div', 'angka', p, '0'); el('div', 'sumber', p, esc(x.label)).style.fontSize = '30px'; hitung(n, x.nilai, .3 + i * .3); });
+      }
+      el('div', 'sumber', p, 'Sumber: ' + esc(d.sumber));
+    }
+    /* ---------- simulator UI ---------- */
+    function mesinUI(u, p, tl, dur) {
+      const jeda = Math.min(.8, (dur - .9) / u.pesan.length);
+      u.pesan.forEach((m, i) => {
+        let n;
+        if (u.jenis === 'chat') n = el('div', 'gelembung' + (m.dari === 'saya' ? ' saya' : ''), p, (m.dari && m.dari !== 'saya' ? '<small>' + esc(m.dari) + '</small>' : '') + esc(m.teks));
+        else if (u.jenis === 'notifikasi') n = el('div', 'notif', p, '<span class="titik"></span><div><small>' + esc(u.nama || 'Notifikasi') + '</small>' + esc(m.teks) + '</div>');
+        else n = el('div', 'kutipan', p, esc(m.teks) + (m.dari ? '<div class="sumber">— ' + esc(m.dari) + '</div>' : ''));
+        tl.from(n, { opacity: 0, y: 36, scale: .92, duration: .32, ease: 'back.out(1.6)' }, .3 + i * jeda);
+      });
+    }
+    function visualSVG(s) { return (s.custom_visual && s.custom_visual.svg) || s.custom_svg || ''; }
+    function visualGSAP(s) { return (s.custom_visual && s.custom_visual.gsap) || s.custom_gsap || []; }
+    function slotSVG(s, p) { return el('div', 'ilustrasi', p, visualSVG(s)); }
+    function binaMG(s, root, tl, dur, daftar, item) {
+      (daftar || []).forEach((m, index) => {
+        const p = m.params || {}; let n = null;
+        const txt = (v, fallback = '') => String(v === undefined ? fallback : v);
+        if (m.id === 'MG_HOOK_BANNER') {
+          n = el('div', 'mg mg-banner', root); n.textContent = txt(p.text, s.judul || 'IDE UTAMA');
+          if (p.left !== undefined) n.style.left = Math.max(0, Math.min(850, +p.left)) + 'px';
+          tl.from(n, { x: -70, opacity: 0, duration: .38, ease: 'back.out(1.2)' }, .04);
+        } else if (m.id === 'MG_VOX_CUTOUT') {
+          n = el('div', 'mg mg-vox', root); const label = el('span', '', n); label.textContent = txt(p.label, 'VOICE');
+          const wave = el('span', 'mg-wave', n); for (let i = 0; i < 19; i++) { const b = el('i', '', wave); b.style.height = (8 + ((i * 17 + index * 11) % 34)) + 'px'; }
+          tl.from(n, { y: 30, opacity: 0, duration: .35 }, .12);
+        } else if (m.id === 'MG_KINETIC_SUB') {
+          n = el('div', 'mg mg-kinetic', root); n.textContent = txt(p.text, s.aksen || s.judul || '');
+          tl.from(n, { y: 50, opacity: 0, scale: .94, duration: .35, ease: 'power3.out' }, .18);
+        } else if (m.id === 'MG_STAT_COUNTER') {
+          n = el('div', 'mg mg-stat', root); const num = el('b', '', n, '0'); const label = el('small', '', n); label.textContent = txt(p.label, '');
+          const end = Number(p.value || 0), obj = { v: 0 };
+          tl.to(obj, { v: end, duration: Number(p.duration || 1), ease: 'power2.out', onUpdate: () => num.textContent = Math.round(obj.v).toLocaleString('id-ID') + (p.suffix || '') }, .2);
+          tl.from(n, { y: 28, opacity: 0, duration: .3 }, .15);
+        } else if (m.id === 'MG_CALLOUT_PIN') {
+          n = el('div', 'mg mg-callout', root); el('span', 'mg-pin', n); const label = el('span', '', n); label.textContent = txt(p.text, 'Perhatikan bagian ini');
+          if (p.left !== undefined) n.style.left = Math.max(0, Math.min(850, +p.left)) + 'px';
+          if (p.top !== undefined) n.style.top = Math.max(270, Math.min(1400, +p.top)) + 'px';
+          tl.from(n, { scale: .8, opacity: 0, duration: .32, ease: 'back.out(1.5)' }, .16);
+        } else if (m.id === 'MG_LOWER_THIRD') {
+          n = el('div', 'mg mg-lower', root); const small = el('small', '', n); small.textContent = txt(p.kicker, 'HIGHLIGHT'); const title = el('b', '', n); title.textContent = txt(p.text, s.judul || '');
+          tl.from(n, { x: -80, opacity: 0, duration: .38, ease: 'power3.out' }, .12);
+        } else if (m.id === 'MG_DUST_PARTICLES') {
+          n = el('div', 'mg mg-dust', root); const count = Math.max(4, Math.min(32, Number(p.count || 16)));
+          for (let i = 0; i < count; i++) { const dot = el('i', '', n); dot.style.left = ((i * 67 + 13) % 100) + '%'; dot.style.top = ((i * 43 + 7) % 100) + '%'; const sz = 2 + (i % 4) * 2; dot.style.width = dot.style.height = sz + 'px'; tl.to(dot, { y: -35 - (i % 6) * 15, opacity: .12, duration: 2.2 + (i % 4) * .5, repeat: -1, yoyo: true, ease: 'sine.inOut' }, (i % 8) * .09); }
+        } else if (m.id === 'MG_PAPER_GRAIN') {
+          n = el('div', 'mg mg-grain', root); n.style.opacity = String(Math.max(0, Math.min(.2, Number(p.opacity === undefined ? 0.09 : p.opacity))));
+        } else if (m.id === 'MG_GLASS_CARD') {
+          n = el('div', 'mg mg-glass', root); const b = el('b', '', n); b.textContent = txt(p.title, s.judul || 'Poin Utama'); const body = el('p', '', n); body.textContent = txt(p.text, (s.teks || [])[0] || '');
+          tl.from(n, { y: 45, rotationY: -7, opacity: 0, duration: .5, ease: 'power3.out' }, .16);
+        } else if (m.id === 'MG_PHONE_MOCKUP') {
+          n = el('div', 'mg mg-phone', root); const h = el('div', 'phone-head', n); h.textContent = txt(p.header, 'Pesan Baru'); (p.messages || ['Notifikasi penting', 'Jangan lupa berhenti sejenak.']).slice(0, 3).forEach((v, i) => { const q = el('div', 'phone-msg' + (i % 2 ? ' self' : ''), n); q.textContent = txt(v); tl.from(q, { y: 18, opacity: 0, duration: .28 }, .3 + i * .18); }); tl.from(n, { y: 70, rotationY: 8, opacity: 0, duration: .5, ease: 'back.out(1.2)' }, .05);
+        } else if (m.id === 'MG_PROGRESS') {
+          n = el('div', 'mg mg-progress', root); const b = el('b', '', n); b.textContent = txt(p.label, 'Progress'); const track = el('div', 'track', n), fill = el('div', 'fill', track); const value = Math.max(0, Math.min(100, Number(p.value || 72))); tl.fromTo(fill, { scaleX: 0 }, { scaleX: value / 100, duration: .8, ease: 'power2.out' }, .25);
+        } else if (m.id === 'MG_HIGHLIGHT') {
+          n = el('div', 'mg mg-highlight', root); if (p.left !== undefined) n.style.left = Math.max(0, Math.min(900, +p.left)) + 'px'; if (p.top !== undefined) n.style.top = Math.max(200, Math.min(1550, +p.top)) + 'px'; tl.fromTo(n, { scaleX: 0 }, { scaleX: 1, duration: .38, ease: 'power3.out' }, .2);
+        } else if (m.id === 'MG_ICON_PROP') {
+          n = ikon(txt(p.icon, 'sparkles'), root); n.classList.add('mg'); n.style.left = Math.max(0, Math.min(850, Number(p.left || 720))) + 'px'; n.style.top = Math.max(200, Math.min(1500, Number(p.top || 560))) + 'px'; n.style.width = n.style.height = Math.max(60, Math.min(260, Number(p.size || 160))) + 'px'; tl.from(n, { scale: 0, rotation: -12, opacity: 0, duration: .45, ease: 'back.out(1.8)' }, .24);
+        } else if (m.id === 'MG_TICKER') {
+          n = el('div', 'mg mg-ticker', root); const run = el('div', 'run', n); const items = (Array.isArray(p.items) && p.items.length ? p.items : [txt(p.text, s.judul || 'PERHATIKAN INI')]); items.forEach(v => { const sp = el('span', '', run); sp.textContent = '\u2022 ' + txt(v); }); const dist = run.scrollWidth || 1400; tl.fromTo(run, { x: 0 }, { x: -(dist + 140), duration: Math.max(4, dist / 110), ease: 'none', repeat: -1 }, 0);
+        } else if (m.id === 'MG_QUOTE_CARD') {
+          n = el('div', 'mg mg-quote', root); const qp = el('p', '', n); qp.textContent = '\u201c' + txt(p.text, s.judul || '') + '\u201d'; if (p.by) el('small', '', n, '\u2014 ' + txt(p.by)); tl.from(n, { opacity: 0, y: 30, scale: .96, duration: .42, ease: 'power3.out' }, .15);
+        } else if (m.id === 'MG_BEFORE_AFTER') {
+          n = el('div', 'mg mg-ba', root); const bf = el('div', '', n); el('b', '', bf, txt(p.left_label || 'SEBELUM')); el('span', '', bf, txt(p.left, (s.teks || ['Sebelum'])[0])); const af = el('div', 'after', n); el('b', '', af, txt(p.right_label || 'SESUDAH')); el('span', '', af, txt(p.right, (s.teks || ['', 'Sesudah'])[1] || 'Sesudah')); tl.from(n, { opacity: 0, y: 34, duration: .42, ease: 'back.out(1.3)' }, .2);
+        } else if (m.id === 'MG_CHECKLIST') {
+          n = el('div', 'mg mg-check', root); const rows = (Array.isArray(p.items) && p.items.length ? p.items : [txt(p.text, 'Poin penting')]).slice(0, 5); rows.forEach((v, i) => { const row = el('div', 'row', n); const box = el('span', 'box', row); el('i', '', box); const lab = el('span', '', row); lab.textContent = txt(v); tl.from(row, { opacity: 0, x: -40, duration: .32 }, .25 + i * .16); tl.fromTo(box.querySelector('i'), { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: .28, ease: 'back.out(2)' }, .42 + i * .16); });
+        } else if (m.id === 'MG_ARROW_FLOW') {
+          n = el('div', 'mg mg-arrow', root); const steps = (Array.isArray(p.items) && p.items.length ? p.items : [txt(p.text, 'Langkah')]).slice(0, 4); steps.forEach((v, i) => { const st = el('span', 'step', n); st.textContent = txt(v); tl.from(st, { opacity: 0, y: 20, scale: .9, duration: .3, ease: 'back.out(1.6)' }, .2 + i * .18); if (i < steps.length - 1) { const ar = el('span', 'arrow', n); ar.textContent = '\u2192'; tl.from(ar, { opacity: 0, scale: .5, duration: .24 }, .3 + i * .18); } });
+        } else if (m.id === 'MG_COUNTDOWN') {
+          n = el('div', 'mg mg-count', root); const num = el('b', '', n); const from = Math.max(0, Math.round(Number(p.from || 3))); const obj = { v: from }; num.textContent = String(from); tl.to(obj, { v: 0, duration: Math.max(.6, Number(p.duration || from)), ease: 'none', onUpdate: () => num.textContent = String(Math.max(0, Math.round(obj.v))) }, .1); tl.from(num, { scale: 1.6, opacity: 0, duration: .28, ease: 'back.out(1.6)' }, .05);
+        } else if (m.id === 'MG_CTA_BUTTON') {
+          n = el('div', 'mg mg-cta', root); n.textContent = txt(p.text, 'Ikuti'); tl.from(n, { scale: .6, opacity: 0, duration: .4, ease: 'back.out(2)' }, .2); tl.to(n, { scale: 1.06, duration: .5, yoyo: true, repeat: -1, ease: 'sine.inOut' }, .8);
+        } else if (m.id === 'MG_TIMELINE_STRIP') {
+          n = el('div', 'mg mg-tl', root); const track = el('div', 'track', n); const fill = el('div', 'fill', track); const dots = el('div', 'dots', n); (Array.isArray(p.labels) && p.labels.length ? p.labels : [txt(p.label, 'Mulai'), txt(p.label2, 'Selesai')]).slice(0, 6).forEach(v => el('span', '', dots, esc(v))); const val = Math.max(0, Math.min(100, Number(p.value || 70))); tl.fromTo(fill, { scaleX: 0 }, { scaleX: val / 100, duration: Math.max(.6, Number(p.duration || 1.1)), ease: 'power2.out' }, .25); tl.from(n, { opacity: 0, y: 24, duration: .35 }, .18);
+        } else if (m.id === 'MG_KEYWORD_PILL') {
+          n = el('div', 'mg mg-pill', root); const pills = (Array.isArray(p.items) && p.items.length ? p.items : [txt(p.text, s.aksen || '')]).slice(0, 6); pills.forEach((v, i) => { const pl = el('span', '', n); pl.textContent = txt(v); tl.from(pl, { opacity: 0, scale: .6, y: 16, duration: .3, ease: 'back.out(1.8)' }, .2 + i * .12); });
+        } else if (m.id === 'MG_KINETIC_TITLE') {
+          n = el('div', 'mg mg-title', root); n.textContent = txt(p.text, s.judul || ''); n.style.fontSize = Math.max(48, Math.min(140, Number(p.size || 84))) + 'px';
+          animasiTeks(s, n, tl, .1, { gaya: 'stagger' });
+        } else if (m.id === 'MG_WORD_STAGGER') {
+          n = el('div', 'mg mg-words', root); const list = Array.isArray(p.items) && p.items.length ? p.items : txt(p.text, s.aksen || s.judul || '').split(/\s+/);
+          list.slice(0, 6).forEach((v, i) => { const w = el('span', '', n); w.textContent = txt(v); tl.from(w, { opacity: 0, y: 30, scale: .6, duration: .32, ease: 'power2.out' }, .12 + i * Number((s.teks_anim || {}).stagger || .14)); });
+        } else if (m.id === 'MG_MASK_REVEAL') {
+          n = el('div', 'mg mg-mask', root); const t = el('div', '', n); t.textContent = txt(p.text, s.judul || '');
+          animasiTeks(s, t, tl, .1, { gaya: 'reveal' }); const g = el('i', 'garis', n); tl.fromTo(g, { scaleX: 0 }, { scaleX: 1, duration: .5, ease: 'power2.out' }, .35);
+        } else if (m.id === 'MG_SUBJECT_CALLOUT') {
+          const kanan = p.sisi === 'kanan' || (!p.sisi && s.subjek_pos === 'kiri');
+          n = el('div', 'mg mg-subcall', root); const garis = el('i', '', n), pil = el('span', '', n); pil.textContent = txt(p.text, s.aksen || s.judul || '');
+          if (!kanan) n.appendChild(garis); n.style[kanan ? 'right' : 'left'] = (kanan ? 173 : 65) + 'px';
+          tl.from(pil, { opacity: 0, scale: .7, duration: .32, ease: 'power2.out' }, .2); tl.from(garis, { scaleX: 0, transformOrigin: kanan ? '100% 50%' : '0% 50%', duration: .3, ease: 'power2.out' }, .42);
+        } else if (m.id === 'MG_CAPTION_STRIP') {
+          n = el('div', 'mg mg-strip', root); if (p.kicker) el('small', '', n, esc(p.kicker)); const t = el('div', '', n); t.textContent = txt(p.text, s.judul || '');
+          tl.from(n, { opacity: 0, y: 30, duration: .34, ease: 'power2.out' }, .12);
+        } else if (m.id === 'MG_FRAME_CHROME') {
+          const gaya = ['sudut', 'jendela', 'garis'].includes(p.gaya) ? p.gaya : 'sudut';
+          n = el('div', 'mg mg-frame ' + gaya, root);
+          if (gaya === 'sudut') for (let i = 0; i < 4; i++) el('i', '', n);
+          if (gaya === 'jendela') { const bar = el('div', 'bar', n); for (let i = 0; i < 3; i++) el('u', '', bar); }
+          if (p.label) el('b', '', n, esc(p.label));
+          item.chrome = n; tl.from(n, { opacity: 0, duration: .3 }, .2);
+        }
+        /* koordinat eksplisit dari Claude dipakai apa adanya (dalam kanvas) */
+        if (n && ['MG_KINETIC_TITLE', 'MG_WORD_STAGGER', 'MG_MASK_REVEAL', 'MG_SUBJECT_CALLOUT', 'MG_CAPTION_STRIP'].includes(m.id)) {
+          if (p.left !== undefined) { n.style.left = Math.max(0, Math.min(900, +p.left)) + 'px'; n.style.right = 'auto'; }
+          if (p.top !== undefined) n.style.top = Math.max(0, Math.min(1800, +p.top)) + 'px';
+          if (p.width !== undefined) n.style.width = Math.max(240, Math.min(1080, +p.width)) + 'px';
+        }
+        else if (n && s._tata && m.id !== 'MG_FRAME_CHROME') {   /* 5.6: left/top/width berlaku untuk semua MG */
+          if (p.left !== undefined) { n.style.left = Math.max(0, Math.min(900, +p.left)) + 'px'; n.style.right = 'auto'; }
+          if (p.top !== undefined) { n.style.top = Math.max(0, Math.min(1800, +p.top)) + 'px'; n.style.bottom = 'auto'; }
+          if (p.width !== undefined) n.style.width = Math.max(240, Math.min(1080, +p.width)) + 'px';
+        }
+        if (n && (p.left !== undefined || p.top !== undefined)) n.dataset.eksplisit = '1';
+      });
+    }
+
+    /* ---------- karakter 2.5D: SVG kustom milik Claude/pengguna ---------- */
+    function binaKarakter(s, root, tl, dur) {
+      ((s.lapisan || {}).karakter_25d || []).forEach(m => {
+        const p = m.params || {}, size = Math.max(80, Math.min(700, Number(p.size || 260)));
+        const n = el('div', 'karakter', root, CFG.ikon[m.id.split(':')[1]] || '');
+        n.style.cssText = `left:${Math.max(0, Math.min(1000, Number(p.left === undefined ? 700 : p.left)))}px;top:${Math.max(0, Math.min(1800, Number(p.top === undefined ? 520 : p.top)))}px;width:${size}px;height:${size}px`;
+        if (p.left !== undefined || p.top !== undefined) n.dataset.eksplisit = '1';
+        tl.from(n, { opacity: 0, y: 60, rotationY: -18, duration: .5, ease: 'power2.out' }, .2);
+        if (p.gerak !== 'diam' && dur > 1.2) tl.to(n, { y: -18, duration: (dur - .7) / 2, yoyo: true, repeat: 1, ease: 'sine.inOut' }, .7);
+      });
+    }
+
+    /* ---------- diorama: 4 lapisan parallax ---------- */
+    function lapisanLatar(jenis, i, r) {
+      const c = ['var(--aksen2)', 'var(--bg2)', 'var(--bg)', '#07070c'][i], op = [.35, .75, .9, 1][i], y0 = [1080, 1250, 1450, 1680][i];
+      let s = '';
+      if (i === 0) { for (let k = 0; k < 46; k++) s += `<circle cx="${r() * 1480}" cy="${r() * 1100}" r="${1.5 + r() * 3}" fill="#fff" opacity="${.2 + r() * .6}"/>`; s += `<circle cx="${950}" cy="${760}" r="150" fill="var(--aksen)" opacity=".8"/>`; }
+      if (jenis === 'kota') { for (let x = 0; x < 1480;) { const w = 80 + r() * 130, h = 120 + r() * (420 - i * 70); s += `<rect x="${x}" y="${y0 - h}" width="${w}" height="${1920 - y0 + h}" fill="${c}" opacity="${op}"/>`; if (i > 0) for (let k = 0; k < 5; k++) s += `<rect x="${x + 14 + r() * (w - 40)}" y="${y0 - h + 24 + r() * (h - 40)}" width="14" height="20" fill="var(--aksen)" opacity=".55"/>`; x += w + 8; } }
+      else if (jenis === 'laut') { let d = `M0 ${y0}`; for (let x = 0; x <= 1480; x += 185) d += ` q92 ${i % 2 ? -60 : 60} 185 0`; s += `<path d="${d}V1920H0Z" fill="${c}" opacity="${op}"/>`; }
+      else if (jenis === 'ruang') { s += `<rect x="0" y="${y0 + 60}" width="1480" height="${1920 - y0}" fill="${c}" opacity="${op}"/>`; if (i === 1) s += `<rect x="330" y="560" width="300" height="430" rx="20" fill="none" stroke="var(--aksen)" stroke-width="14" opacity=".6"/><path d="M480 560v430M330 775h300" stroke="var(--aksen)" stroke-width="10" opacity=".6"/>`; if (i === 2) s += `<path d="M1080 ${y0 + 60}V${y0 - 260}M1080 ${y0 - 260}l-90 110h180z" stroke="${c}" stroke-width="22" fill="var(--aksen)" opacity=".85"/>`; }
+      else { let d = `M0 ${y0}`; for (let x = 185; x <= 1480; x += 185) d += ` L${x} ${y0 - r() * (jenis === 'malam' ? 150 : 300 - i * 55)}`; s += `<path d="${d}V1920H0Z" fill="${c}" opacity="${op}"/>`; }
+      return `<svg viewBox="0 0 1480 1920" width="1480" height="1920">${s}</svg>`;
+    }
+    function polaSobek(r) {
+      const t = [], n = 26, j = () => r() * 2.4;
+      for (let i = 0; i <= n; i++) t.push(`${i / n * 100}% ${j()}%`);
+      for (let i = 1; i <= n; i++) t.push(`${100 - j()}% ${i / n * 100}%`);
+      for (let i = n - 1; i >= 0; i--) t.push(`${i / n * 100}% ${100 - j()}%`);
+      for (let i = n - 1; i > 0; i--) t.push(`${j()}% ${i / n * 100}%`);
+      return `polygon(${t.join(',')})`;
+    }
+
+    /* ---------- pembangun adegan ---------- */
+    function bangun(s, idx) {
+      const dur = s.selesai - s.mulai, k = s.komposisi, r = acak((CFG.benih || 7) * 31 + s.id);
+      const belakang = k === 'depth_sandwich';
+      const root = el('div', 'adegan', document.getElementById(belakang ? 'behind' : 'front'));
+      const tl = gsap.timeline({ paused: true });
+      const item = { s, dur, root, tl, idx, bungkus: [] };
+      const lap = s.lapisan || {};
+      const wadah = id => { const w = el('div', 'adegan', document.getElementById(id)); (item.tambahan = item.tambahan || []).push(w); return w; };
+      const tampil = (n, at, v) => n && (s.teks_anim ? animasiTeks(s, n, tl, at) : masuk(n, at, v));
+      const masuk = (n, at = 0, v = {}) => n && tl.from(n, Object.assign({ opacity: 0, y: 44, duration: .34, ease: 'expo.out' }, v), at);
+      if (k === 'floating_card') {
+        const c = el('div', 'kartu ' + (s.sisi || 'kanan'), root); item.kaca = c;
+        tl.from(c, { x: (s.sisi === 'kiri' ? -560 : 560), rotation: (s.sisi === 'kiri' ? -4 : 4), duration: .42, ease: 'back.out(1.2)' }, 0);
+        if (s.ikon) s.ikon.slice(0, 1).forEach(n => masuk(ikon(n, c), .15, { scale: 0 }));
+        if (s.judul) { tampil(judul(s, c), .12); el('div', 'garis-aksen', c); }
+        (s.teks || []).forEach((x, i) => masuk(el('div', 'gelembung', c, sorot(x, s.aksen)), .35 + i * .2));
+        if (s.data) mesinData(s.data, c, tl);
+        if (s.ui) mesinUI(s.ui, c, tl, dur);
+        if (visualSVG(s)) { const n = slotSVG(s, c); n.style.height = '320px'; masuk(n, .2); }
+      } else if (belakang) {
+        const w = el('div', 'raksasa', root);
+        (s.teks || [s.judul]).filter(Boolean).forEach((x, i) => { const n = el('span', '', w, sorot(x, s.aksen)); n.style.fontSize = '270px'; if (s.teks_anim) animasiTeks(s, n, tl, .08 + i * .16); else tl.from(n, { opacity: 0, scale: 1.6, y: 60, duration: .3, ease: 'expo.out' }, .08 + i * .16); });
+        item.pas = [...w.children].map(n => [n, 842]);
+        if (visualSVG(s)) { const n = el('div', 'slot ilustrasi', root, visualSVG(s)); n.style.top = '720px'; masuk(n, .2); }
+        tl.to(w, { y: -36, duration: dur, ease: 'none' }, 0);
+      } else if (k === 'split_screen') {
+        const p = el('div', 'panel', root), isi = el('div', 'isi-panel', p);
+        tampil(judul(s, isi), .1);
+        if (s.data) mesinData(s.data, isi, tl);
+        if (s.ui) mesinUI(s.ui, isi, tl, dur);
+        if (visualSVG(s)) masuk(slotSVG(s, isi), .15, { scale: .9 });
+        if (s.ikon && !s.data && !s.ui && !visualSVG(s)) { const b = el('div', 'ilustrasi', isi); b.style.cssText = 'display:flex;gap:50px;align-items:center;justify-content:center'; s.ikon.forEach((n, i) => { const e = ikon(n, b); e.style.width = e.style.height = '240px'; masuk(e, .3 + i * .18, { scale: 0 }); }); }
+      } else if (k === 'diorama_25d') {
+        const p = el('div', 'penuh', root);
+        for (let i = 0; i < 4; i++) { const l = el('div', 'parallax', p, lapisanLatar(s.latar || 'kota', i, r)); tl.fromTo(l, { x: (12 + i * 44) }, { x: -(12 + i * 44), duration: dur, ease: 'none' }, 0); tl.from(l, { y: i * 70, duration: .6, ease: 'expo.out' }, 0); }
+        const h = el('div', 'kepala', p); tampil(judul(s, h), .25);
+        if (visualSVG(s)) masuk(el('div', 'slot ilustrasi didih', p, visualSVG(s)), .3, { scale: .85 });
+        else if (s.ikon) { const b = el('div', 'tengah', p); s.ikon.forEach((n, i) => { const e = ikon(n, b); e.style.width = e.style.height = '230px'; masuk(e, .4 + i * .2, { scale: 0, ease: 'back.out(2)' }); tl.to(e, { y: -30, duration: dur - .8, ease: 'sine.inOut' }, .8); }); }
+      } else if (k === 'paper_collage') {
+        item.fps = 12;
+        const p = el('div', 'penuh', root), h = el('div', 'kepala', p); tampil(judul(s, h), .15);
+        const b = el('div', 'kertas-bayang', p), kt = el('div', 'kertas', b); kt.style.clipPath = polaSobek(r);
+        if (s.gambar && CFG.gambar[s.id]) el('img', '', kt).src = CFG.gambar[s.id];
+        else if (visualSVG(s)) { const n = el('div', 'ilustrasi didih', kt, visualSVG(s)); n.style.cssText = 'width:100%;height:100%'; }
+        else (s.ikon || ['lampu_ide']).forEach((n, i) => masuk(ikon(n, kt), .45 + i * .25, { scale: 0 }));
+        tl.from(b, { y: 900, rotation: 12, duration: .55, ease: 'back.out(1.1)' }, 0);
+        const t1 = el('div', 'selotip', p), t2 = el('div', 'selotip', p); t1.style.left = '90px'; t2.style.left = '680px'; t1.style.top = t2.style.top = '600px';
+        gsap.set(t1, { rotation: -24 }); gsap.set(t2, { rotation: 21 }); masuk(t1, .5, { scale: 1.6, y: 0 }); masuk(t2, .62, { scale: 1.6, y: 0 });
+      } else if (k === 'kinetic_typo') {
+        const p = el('div', 'penuh', root), w = el('div', 'tipo', p), kata = s.teks || s.judul.split(' ');
+        const langkah = Math.min(.55, Math.max(.16, (dur - .7) / kata.length));
+        item.pas = [];
+        if ((lap.latar_gerak || []).length) p.style.background = 'transparent';
+        kata.forEach((x, i) => { const n = el('span', '', w, sorot(x, s.aksen)); n.style.fontSize = (i % 2 ? 150 : 200) + 'px'; item.pas.push([n, 842]); if (s.teks_anim) animasiTeks(s, n, tl, .05 + i * langkah, { masuk: 'pop' }); else tl.fromTo(n, { opacity: 0, scale: 2.2, filter: 'blur(22px)' }, { opacity: 1, scale: 1, filter: 'blur(0px)', duration: .26, ease: 'expo.out' }, .05 + i * langkah); });
+        tl.fromTo(w, { scale: 1 }, { scale: 1.06, duration: dur, ease: 'none' }, 0);
+      } else if (k === 'video_frame') {
+        const r0 = ((s.bingkai_video || {}).rect || [{ y: .18, h: .42 }])[0];
+        const zona = lap.zona_teks || s.zona_teks || ((r0.y + r0.h / 2) < .52 ? 'bawah' : 'atas');
+        if (s.judul || s.teks || s.data || s.ui || visualSVG(s) || s.ikon) {
+          const b = el('div', 'blok-teks ' + (zona === 'atas' || zona === 'bawah' ? zona : 'tengah-v'), root);
+          if (s.ikon) s.ikon.slice(0, 1).forEach(n => masuk(ikon(n, b), .2, { scale: 0 }));
+          if (s.judul) tampil(judul(s, b), .15);
+          (s.teks || []).forEach((x, i) => tampil(el('div', 'baris', b, sorot(x, s.aksen)), .35 + i * .2));
+          if (s.data) mesinData(s.data, b, tl);
+          if (s.ui) mesinUI(s.ui, b, tl, dur);
+          if (visualSVG(s)) { const n = slotSVG(s, b); n.style.width = '100%'; n.style.height = '300px'; masuk(n, .2); }
+        }
+      }
+      binaMG(s, root, tl, dur, s.mg, item);
+      const depan = () => item.depan || (item.depan = belakang ? wadah('front') : root);
+      if ((lap.mg_depan || []).length) binaMG(s, depan(), tl, dur, lap.mg_depan, item);
+      if ((lap.mg_belakang || []).length) binaMG(s, belakang ? root : wadah('behind'), tl, dur, lap.mg_belakang, item);
+      if ((lap.karakter_25d || []).length) binaKarakter(s, depan(), tl, dur);
+      /* tween buatan Claude: deklaratif, hanya menyasar elemen di dalam adegan ini */
+      visualGSAP(s).forEach(g => { const n = root.querySelectorAll(g.target); if (!n.length) return; const v = Object.assign({ duration: g.durasi || .5, ease: g.ease || 'power2.out' }, g.ke); delete v.onUpdate; if (g.dari) tl.fromTo(n, g.dari, v, g.mulai || 0); else tl.to(n, v, g.mulai || 0); });
+      if (!PENUH.includes(k) && k !== 'aroll') tl.to(root, { opacity: 0, duration: .16, ease: 'power1.in' }, Math.max(0, dur - .16));
+      if (s._tata && !PENUH.includes(k)) {
+        const bungkus = (e, diBelakang) => { const w = document.createElement('div'); w.className = 'tata'; e.before(w); w.appendChild(e); if (diBelakang) w.dataset.belakang = '1'; item.bungkus.push(w); };
+        const cari = ':scope > .kartu, :scope > .blok-teks, :scope > .karakter, :scope > .mg:not(.mg-dust):not(.mg-grain):not(.mg-frame)';
+        if (belakang) { root.querySelectorAll(':scope > .raksasa, :scope > .mg:not(.mg-dust):not(.mg-grain):not(.mg-frame)').forEach(e => bungkus(e, true)); if (item.depan) item.depan.querySelectorAll(cari).forEach(e => bungkus(e)); }
+        else root.querySelectorAll(cari).forEach(e => bungkus(e));
+      }
+      return item;
+    }
+
+    async function mulai(cfg) {
+      CFG = cfg;
+      for (const [n, v] of Object.entries(cfg.tema)) document.documentElement.style.setProperty('--' + n, v + (n === 'sudut' || n === 'garis' ? 'px' : ''));
+      await Promise.all([document.fonts.load("800 60px 'Inter Studio'"), document.fonts.load("600 30px 'Inter Studio'")]);
+      LIST = cfg.adegan.slice().sort((a, b) => a.mulai - b.mulai).map(bangun);
+      for (const it of LIST) { it.root.style.display = 'block'; for (const [n, maks] of (it.pas || [])) { let f = parseFloat(n.style.fontSize); while (n.scrollWidth > maks && f > 40) { f -= 6; n.style.fontSize = f + 'px'; } } it.root.style.display = 'none'; (it.tambahan || []).forEach(w => w.style.display = 'none'); }
+      await Promise.all([...document.images].map(i => i.decode().catch(() => { })));
+    }
+
+    const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h + ':' + s.length; };
+
+    function render(t) {
+      const mati = CFG.mati, fase = (CFG.benih || 7) * .7;
+      /* micro-wiggle organik + punch-in: diterapkan mesin video pada rekaman */
+      const amp = mati ? 2 : 5;
+      const kam = { z: 1.018, dx: amp * (Math.sin(t * 1.9 + fase) + .5 * Math.sin(t * 4.3 + fase * 2)) / 1.5, dy: amp * (Math.sin(t * 2.3 + fase * 3) + .5 * Math.sin(t * 3.7)) / 1.5, blur: 0 };
+      const out = { kamera: kam, mode: 'penuh', visualMode: 'A', fokus: .38, matte: false, kaca: [], belakang: false, depan: false, bingkai: false, lok: 0, dur: 0, flash: 0, grade: null, rgbSplit: 0, vignettePulse: 0, particles: 'ambient-dust', particleDensity: .48, visualBeat: 0, sceneId: 0, kunci: '' };
+      let boil = 0;
+      for (const it of LIST) {
+        const s = it.s, aktif = t >= s.mulai - 1e-6 && t < s.selesai - 1e-6;
+        it.root.style.display = aktif ? 'block' : 'none';
+        (it.tambahan || []).forEach(w => w.style.display = aktif ? 'block' : 'none');
+        if (!aktif) continue;
+        let lok = t - s.mulai;
+        out.lok = lok; out.dur = it.dur; out.bingkai = !!(s.bingkai_video && s.bingkai_video.aktif);
+        const visualMode = s.mode_visual || (s.komposisi === 'split_screen' ? 'C' : (PENUH.includes(s.komposisi) ? 'B' : 'A'));
+        out.visualMode = visualMode; out.visualBeat = Math.floor(lok / 3); out.sceneId = s.id;
+        out.particles = s.particles || CFG.particles || (CFG.tema && CFG.tema.bg && CFG.tema.bg.includes('0f14') ? 'bokeh-night' : 'ambient-dust');
+        out.particleDensity = Number(s.particle_density === undefined ? .48 : s.particle_density);
+        if (visualMode === 'B') out.mode = 'tersembunyi';
+        if (visualMode === 'C') { out.mode = 'bawah'; out.fokus = s.fokus_y || .36; }
+        if (visualMode === 'A' && CFG.matting && CFG.matting.enabled) out.matte = true;
+        const asli = s.lapisan && s.lapisan.mode_video === 'asli';
+        const perluAlpha = s._cutout && CFG.matting && CFG.matting.enabled;
+        if (it.fps) lok = Math.floor(lok * it.fps) / it.fps;
+        it.tl.seek(lok, false);
+        const fx = (s.fx || []);
+        const getFX = (id) => fx.find(v => v.id === id);
+        const whipFX = getFX('FX_WHIP_PAN'), whipParams = (whipFX && whipFX.params) || {};
+        const tr = (whipFX && !s.transisi) ? 'whip' : (s.transisi || 'potong');
+        const whipDuration = Math.max(.08, Math.min(.7, Number(whipParams.duration || .28)));
+        const whipStrength = Math.max(.25, Math.min(1.5, Number(whipParams.strength || 1)));
+        const DURASI_TR = { liquid: .45, morph: .45, zoom_blur: .32, slide_up: .36, dissolve_soft: .6 };
+        const trDur = s.transisi_durasi || (tr === 'whip' ? whipDuration : (DURASI_TR[tr] || .28));
+        const p = Math.min(1, (t - s.mulai) / trDur), e = 1 - Math.pow(1 - p, 3);
+        const root = it.root;
+        const phase3 = (lok % 3), resetLift = .006 * Math.exp(-phase3 * 3.0);
+        const tiltY = Math.sin(lok * .42 + (s.id || 0)) * .65, tiltX = Math.cos(lok * .36 + (s.id || 0)) * .35;
+        root.style.transform = `rotateY(${tiltY}deg) rotateX(${tiltX}deg) translateZ(${resetLift * 1000}px)`;
+        root.style.filter = ''; root.style.clipPath = ''; if (PENUH.includes(s.komposisi) || s.komposisi === 'split_screen') root.style.opacity = 1;
+        if (tr === 'whip' && p < 1) { root.style.transform = `translateX(${(1 - e) * 1080 * whipStrength}px) rotateY(${tiltY}deg) rotateX(${tiltX}deg)`; root.style.filter = `blur(${(1 - p) * 14 * whipStrength}px)`; kam.blur = Math.round((1 - p) * 60 * whipStrength); kam.dx += (1 - e) * -140 * whipStrength; kam.z += (1 - p) * .12 * whipStrength; }
+        if (tr === 'pudar' && p < 1) root.style.opacity = p;
+        if (tr === 'wipe' && p < 1) root.style.clipPath = `polygon(0 0, ${e * 125}% 0, ${e * 125 - 25}% 100%, 0 100%)`;
+        if (tr === 'slide' && p < 1) { root.style.transform = `translateY(${(1 - e) * -260}px) rotateY(${tiltY}deg) rotateX(${tiltX}deg)`; root.style.opacity = Math.min(1, .35 + e * .75); }
+        if (tr === 'iris' && p < 1) { root.style.clipPath = `circle(${e * 78}% at 50% 46%)`; }
+        if (tr === 'glitch' && p < 1) { const flick = Math.sin(lok * 90) > 0 ? 1 : -1; root.style.transform = `translate(${(1 - e) * 20 * flick}px, ${(1 - e) * 10}px) rotateY(${tiltY}deg)`; root.style.filter = `hue-rotate(${(1 - e) * 40 * Math.sin(lok * 60)}deg)`; }
+        if (tr === 'liquid' && p < 1) { const tepi = []; for (let i = 0; i <= 12; i++) tepi.push(`${i / 12 * 100}% ${(1 - e) * 112 - 6 + Math.sin(i * 1.3 + p * 9) * 6 * (1 - p)}%`); root.style.clipPath = `polygon(${tepi.join(',')}, 100% 101%, 0% 101%)`; }
+        if (tr === 'morph' && p < 1) { root.style.clipPath = `inset(${(1 - e) * 36}% ${(1 - e) * 30}% round ${(1 - e) * 420}px)`; root.style.transform = `scale(${.9 + .1 * e})`; }
+        if (tr === 'zoom_blur' && p < 1) { root.style.transform = `scale(${1 + (1 - e) * .28})`; root.style.filter = `blur(${(1 - p) * 18}px)`; root.style.opacity = Math.min(1, .2 + e); kam.z += (1 - p) * .09; }
+        if (tr === 'slide_up' && p < 1) { root.style.transform = `translateY(${(1 - e) * 420}px)`; root.style.opacity = e; }
+        if (tr === 'dissolve_soft' && p < 1) { root.style.opacity = p * p * (3 - 2 * p); root.style.filter = `blur(${(1 - p) * 9}px)`; }
+        (it.tambahan || []).forEach(w => { for (const k of ['transform', 'filter', 'clipPath', 'opacity']) w.style[k] = root.style[k]; });
+        const z = s.zoom || 1; if (z > 1) kam.z += (z - 1) * Math.min(1, (t - s.mulai) / (mati ? .8 : .14));
+        const beatPhase = (lok % 3); kam.z += .008 * Math.exp(-beatPhase * 3.2);
+        for (const f of fx) {
+          const q = f.params || {}, loc = t - s.mulai;
+          if (f.id === 'FX_PUNCH_IN') { const amount = Math.max(0, Math.min(.25, Number(q.amount === undefined ? 0.10 : q.amount))); const decay = Math.max(.08, Number(q.decay || .42)); kam.z += amount * Math.exp(-loc / decay); }
+          if (f.id === 'FX_DRIFT_25D') { const amount = Math.max(0, Math.min(35, Number(q.amount || 12))); kam.dx += Math.sin(loc * .65) * amount; kam.dy += Math.cos(loc * .5) * amount * .55; }
+          if (f.id === 'FX_FLASH_CUT') { const span = Math.max(.04, Math.min(.5, Number(q.duration || .16))); out.flash = Math.max(out.flash, Math.max(0, 1 - loc / span) * Math.max(0, Math.min(1, Number(q.strength || .58)))); }
+          if (f.id === 'FX_FILM_GRADE') { out.grade = { contrast: Number(q.contrast || 1.04), saturation: Number(q.saturation || 1.08), warmth: Number(q.warmth || 0) }; }
+          if (f.id === 'FX_BG_DEPTH') { out.matte = true; out.belakang = true; }
+          if (f.id === 'FX_ZOOM_BREATHE') { const amount = Math.max(0, Math.min(.06, Number(q.amount || .02))); const rate = Math.max(.2, Number(q.rate || .6)); kam.z += amount * (.5 + .5 * Math.sin(loc * rate)); }
+          if (f.id === 'FX_PARALLAX_TILT') { const amount = Math.max(0, Math.min(30, Number(q.amount || 10))); kam.dx += Math.sin(loc * .35) * amount; kam.dy += Math.cos(loc * .28) * amount * .6; }
+          if (f.id === 'FX_SHAKE_SOFT') { const amount = Math.max(0, Math.min(18, Number(q.amount || 6))); const decay = Math.max(.1, Number(q.decay || .5)); const env = Math.exp(-loc / decay); kam.dx += (Math.sin(loc * 47) + Math.sin(loc * 83)) * .5 * amount * env; kam.dy += Math.cos(loc * 53) * amount * env * .7; }
+          if (f.id === 'FX_RGB_SPLIT') { out.rgbSplit = Math.max(out.rgbSplit || 0, Math.max(0, Math.min(24, Number(q.amount || 8))) * Math.max(0, 1 - loc / Math.max(.08, Number(q.duration || .4)))); }
+          if (f.id === 'FX_VIGNETTE_PULSE') { out.vignettePulse = Math.max(out.vignettePulse || 0, Math.max(0, Math.min(1, Number(q.strength || .5))) * (.5 + .5 * Math.sin(loc * Math.max(.2, Number(q.rate || .8))))); }
+        }
+        if (s.komposisi === 'split_screen' && !s.mode_visual) { out.mode = 'bawah'; out.fokus = s.fokus_y || .36; }
+        if (PENUH.includes(s.komposisi) && p >= 1 && !s.mode_visual) out.mode = 'tersembunyi';
+        if (s.komposisi === 'depth_sandwich') { out.matte = true; out.belakang = true; }
+        else if (s.komposisi !== 'aroll') out.depan = true;
+        if (asli) out.matte = false; else if (perluAlpha) out.matte = true;
+        if (it.kaca && it.kaca.closest('#front')) { const q = it.kaca.getBoundingClientRect(), a = Math.min(1, +getComputedStyle(root).opacity); out.kaca.push([q.left, q.top, q.width, q.height, parseFloat(CFG.tema.sudut), a]); }
+        if (it.root.querySelector('.didih')) { const fr = Math.floor(t * 8) % 6; boil = fr + 1; document.getElementById('turb').setAttribute('seed', boil); it.root.querySelectorAll('.didih').forEach(n => n.style.filter = 'url(#didih)'); }
+        out.id = s.id;
+      }
+      if (window.HMSParticles) window.HMSParticles.draw(document.getElementById('particle-canvas'), out.particles, t, (CFG.benih || 7) + out.sceneId * 101, out.particleDensity);
+      out.kunci = hash(document.getElementById('front').innerHTML) + '|' + hash(document.getElementById('behind').innerHTML) + '|' + out.particles + ':' + out.visualBeat + '|' + boil;
+      return out;
+    }
+
+    /* ---------- anti-tabrakan (5.6): penempatan sekali per adegan, deterministik ---------- */
+    const SEL = 20, GW = 54, GH = 96, AMAN = [65, 269, 907, 1440];
+    function integral(grid) {
+      const I = new Int32Array((GW + 1) * (GH + 1));
+      for (let y = 0; y < GH; y++) for (let x = 0; x < GW; x++)
+        I[(y + 1) * (GW + 1) + x + 1] = (grid.charCodeAt(y * GW + x) === 49) + I[y * (GW + 1) + x + 1] + I[(y + 1) * (GW + 1) + x] - I[y * (GW + 1) + x];
+      return I;
+    }
+    function tertutup(I, r) {
+      const x0 = Math.max(0, Math.floor(r[0] / SEL)), y0 = Math.max(0, Math.floor(r[1] / SEL)), x1 = Math.min(GW, Math.ceil(r[2] / SEL)), y1 = Math.min(GH, Math.ceil(r[3] / SEL));
+      if (x1 <= x0 || y1 <= y0) return 0;
+      const W1 = GW + 1;
+      return (I[y1 * W1 + x1] - I[y0 * W1 + x1] - I[y1 * W1 + x0] + I[y0 * W1 + x0]) / ((x1 - x0) * (y1 - y0));
+    }
+    const potong = (a, b, j = 12) => a[0] < b[2] + j && a[2] > b[0] - j && a[1] < b[3] + j && a[3] > b[1] - j;
+    const namaEl = e => (String(e.className).split(' ').filter(c => c && c !== 'mg')[0] || e.tagName).replace('mg-', 'mg ');
+    const itemAktif = id => LIST.find(v => v.s.id === id);
+    function turunkan(it, w) {
+      if (!it.belakangTata) { it.belakangTata = el('div', 'adegan', document.getElementById('behind')); (it.tambahan = it.tambahan || []).push(it.belakangTata); }
+      it.belakangTata.style.cssText = it.root.style.cssText; it.belakangTata.style.display = 'block';
+      w._asal = w.parentNode; w.dataset.turun = '1'; it.belakangTata.appendChild(w);
+    }
+    function tata(info) {
+      const it = itemAktif(info.id), laporan = [];
+      if (!it || !it.bungkus.length) return { laporan };
+      if (info.ulang) it.bungkus.forEach(w => { if (w.dataset.turun) { w._asal.appendChild(w); w.dataset.turun = ''; } w.dataset.sudah = ''; w.style.translate = w.style.scale = ''; });
+      const I = integral(info.grid), t0 = it.tl.time();
+      const akar = [it.root, ...(it.tambahan || [])], simpan = akar.map(a => a.style.transform);
+      akar.forEach(a => a.style.transform = '');
+      it.tl.seek(Math.min(it.dur * .6, 1.6), false);
+      const terpakai = (info.cadang || []).slice();
+      /* teks bawaan komposisi (mis. judul panel split) tidak dipindah, tetapi tidak boleh ditimpa */
+      akar.forEach(a => a.querySelectorAll('.judul,.baris,.sumber,.gelembung,.notif').forEach(n => {
+        if (n.closest('.tata')) return;
+        const q = n.getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(n);
+        const t = g.getBoundingClientRect();
+        if (q.width && t.width) terpakai.push([t.left, t.top, t.right, t.bottom]);
+      }));
+      for (const w of it.bungkus) {
+        if (w.dataset.sudah) { terpakai.push(JSON.parse(w.dataset.kotak)); continue; }
+        const e = w.firstElementChild;
+        if (!e || (info.lewati && e.matches(info.lewati))) continue;
+        const q = e.getBoundingClientRect();
+        if (!q.width || !q.height) continue;
+        if (w.dataset.belakang && !info.termasuk_belakang && e.classList.contains('raksasa')) {
+          /* teks raksasa memang boleh tertutup subjek (depth sandwich); tetap jadi rintangan bagi elemen lain */
+          const kotak = [q.left, q.top, q.right, q.bottom], kena = tertutup(I, kotak);
+          if (kena > .35) laporan.push(`PERINGATAN ${namaEl(e)} di belakang subjek tertutup ~${Math.round(kena * 100)}% (termasuk jarak clearance): turunkan subjek (subjek.pos y) atau ringkas teks`);
+          terpakai.push(kotak); w.dataset.sudah = '1'; w.dataset.kotak = JSON.stringify(kotak);
+          continue;
+        }
+        const r = [q.left, q.top, q.right, q.bottom], cx = (r[0] + r[2]) / 2, cy = (r[1] + r[3]) / 2;
+        const zona = info.zona;
+        const diZona = !zona || (zona === 'atas' && cy < 700) || (zona === 'bawah' && cy > 1000) || (zona === 'tengah' && cy > 600 && cy < 1150) || (zona === 'kiri' && cx < 430) || (zona === 'kanan' && cx > 540);
+        const aman = r[0] >= AMAN[0] - 3 && r[1] >= AMAN[1] - 3 && r[2] <= AMAN[2] + 3 && r[3] <= AMAN[3] + 3;
+        const bebas = tertutup(I, r) <= .02 && !terpakai.some(o => potong(r, o, 0));
+        let hasil = null, skala = 1;
+        if (!(bebas && aman && (e.dataset.eksplisit || diZona))) {
+          const fit = Math.min(1, 842 / q.width, 1171 / q.height);
+          const jangkar = { atas: [486, 269], bawah: [486, 1440], tengah: [486, 854], kiri: [65, cy], kanan: [907, cy] }[e.dataset.eksplisit ? '' : zona] || [cx, cy];
+          for (const f of (e.classList.contains('raksasa') ? [1, .85, .7, .55, .45, .35] : [1, .9, .8, .7, .6])) {
+            const s = fit * f, bw = q.width * s, bh = q.height * s;
+            let terbaik = null, skor = 1e12;
+            const ys = [], xs = [];
+            for (let y = AMAN[1]; y <= AMAN[3] - bh; y += 20) ys.push(y); ys.push(AMAN[3] - bh);
+            for (let x = AMAN[0]; x <= AMAN[2] - bw; x += 20) xs.push(x); xs.push(AMAN[2] - bw, Math.max(AMAN[0], Math.min(AMAN[2] - bw, cx - bw / 2)));
+            for (const y of ys) for (const x of xs) {
+              const c = [x, y, x + bw, y + bh];
+              if (tertutup(I, c) > .02 || terpakai.some(o => potong(c, o))) continue;
+              const d = Math.hypot(x + bw / 2 - jangkar[0], y + bh / 2 - jangkar[1]);
+              if (d < skor) { skor = d; terbaik = c; }
+            }
+            if (terbaik) { hasil = terbaik; skala = s; break; }
+          }
+          if (hasil) laporan.push(`${namaEl(e)} digeser ke (${Math.round(hasil[0])},${Math.round(hasil[1])})${skala < .995 ? ` skala ${skala.toFixed(2)}` : ''}`);
+          else if (info.turun_ok && !w.dataset.belakang) { turunkan(it, w); laporan.push(`${namaEl(e)} diturunkan ke belakang subjek (tidak ada ruang bebas)`); w.dataset.sudah = '1'; w.dataset.kotak = JSON.stringify(r); continue; }
+          else {
+            /* tanpa cutout: pilih posisi zona aman dengan tumpang tindih terkecil dan laporkan */
+            let min = 9;
+            for (const f of [.9, .8, .7, .6]) {   /* sebesar mungkin selama tumpang tindihnya masih kecil */
+              const bw = q.width * fit * f, bh = q.height * fit * f;
+              for (let y = AMAN[1]; y <= AMAN[3] - bh; y += 40) for (let x = AMAN[0]; x <= AMAN[2] - bw; x += 40) {
+                const c = [x, y, x + bw, y + bh], v = tertutup(I, c) + (terpakai.some(o => potong(c, o)) ? 1 : 0);
+                if (v < min - .02) { min = v; hasil = c; skala = fit * f; }
+              }
+              if (min < .12) break;
+            }
+            if (hasil) laporan.push(`PERINGATAN ${namaEl(e)} masih menutupi area subjek ${Math.round(tertutup(I, hasil) * 100)}%: beri ruang lewat subjek.pos/zona_teks`);
+          }
+        }
+        if (hasil) {
+          w.style.transformOrigin = `${cx}px ${cy}px`;
+          w.style.translate = `${(hasil[0] + hasil[2]) / 2 - cx}px ${(hasil[1] + hasil[3]) / 2 - cy}px`;
+          w.style.scale = String(skala);
+        }
+        const akhir = hasil || r;
+        terpakai.push(akhir); w.dataset.sudah = '1'; w.dataset.kotak = JSON.stringify(akhir);
+      }
+      it.tl.seek(t0, false);
+      akar.forEach((a, i) => a.style.transform = simpan[i]);
+      return { laporan };
+    }
+    /* per bingkai: bila subjek (bbox alpha saat ini) bergerak menimpa elemen depan 6 bingkai beruntun */
+    function cekTurun(info) {
+      const it = itemAktif(info.id), laporan = [];
+      if (!it) return { laporan };
+      const I = integral(info.grid);
+      for (const w of it.bungkus) {
+        if (!w.dataset.sudah || w.dataset.turun || w.dataset.belakang) continue;
+        w._kena = tertutup(I, JSON.parse(w.dataset.kotak)) > .15 ? (w._kena || 0) + 1 : 0;
+        if (w._kena >= 6) { laporan.push(`${namaEl(w.firstElementChild)} diturunkan ke belakang subjek (subjek bergerak menimpanya)`); turunkan(it, w); }
+      }
+      return { laporan };
+    }
+    function kacaKini(id) {
+      const it = itemAktif(id);
+      if (!it || !it.kaca || !it.kaca.closest('#front')) return [];
+      const q = it.kaca.getBoundingClientRect();
+      return [[q.left, q.top, q.width, q.height, parseFloat(CFG.tema.sudut), Math.min(1, +getComputedStyle(it.root).opacity)]];
+    }
+    function bingkaiKini(id, b) {
+      const it = itemAktif(id);
+      if (it && it.chrome) it.chrome.style.cssText = `left:${b.x}px;top:${b.y}px;width:${b.w}px;height:${b.h}px;border-radius:${b.r}px;transform:rotate(${b.rot}deg)`;
+    }
+
+    function lapisan(nama) {
+      const tampil = new Set(Array.isArray(nama) ? nama : [nama]);
+      for (const id of ['behind', 'front', 'top']) document.getElementById(id).style.visibility = tampil.has(id) ? 'visible' : 'hidden';
+    }
+    /* periksa zona aman: elemen teks yang terlihat harus di dalam x 65-907, y 269-1440 */
+    function periksaZona() {
+      const salah = [];
+      document.querySelectorAll('.adegan').forEach(a => {
+        if (a.style.display === 'none') return;
+        a.querySelectorAll('.judul,.kartu,.raksasa span,.tipo span,.sumber,.gelembung,.notif,.blok-teks,.mg-title,.mg-words,.mg-mask,.mg-subcall,.mg-strip').forEach(n => { const q = n.getBoundingClientRect(); if (q.width && (q.left < 55 || q.right > 917 || q.top < 259 || q.bottom > 1450)) salah.push(`${n.className || n.tagName} ${Math.round(q.left)},${Math.round(q.top)}-${Math.round(q.right)},${Math.round(q.bottom)}`); });
+      });
+      return salah;
+    }
+  </script>
+</body>
+
+</html>

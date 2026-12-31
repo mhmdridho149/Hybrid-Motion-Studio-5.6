@@ -1,0 +1,265 @@
+{
+  "versi": 6,
+  "version": "5.6",
+  "slug": "contoh-zspace",
+  "pilar": "Refleksi",
+  "humor_mode": "mati",
+  "durasi": 12.0,
+  "tema": "hening",
+  "kata_kunci": [
+    "refleksi",
+    "langkah kecil"
+  ],
+  "potong": [],
+  "benih": 29,
+  "matting": {
+    "enabled": true,
+    "engine": "modnet",
+    "model": "u2netp",
+    "max_width": 576,
+    "sample_every": 5,
+    "background": "mesh-glow",
+    "edge_feather": 1.2
+  },
+  "particles": "ambient-dust",
+  "adegan": [
+    {
+      "id": 1,
+      "mulai": 0.0,
+      "selesai": 3.0,
+      "komposisi": "depth_sandwich",
+      "mode_visual": "A",
+      "judul": "Mulai dari yang kecil",
+      "teks": [
+        "SATU LANGKAH",
+        "HARI INI"
+      ],
+      "subjek_pos": "tengah",
+      "zona_teks": "atas",
+      "clearance": 48,
+      "subjek": {
+        "aktif": true,
+        "gerak": "zoom-in",
+        "pos": [
+          {
+            "t": 0,
+            "x": 0.5,
+            "y": 0.72,
+            "skala": 1.0
+          },
+          {
+            "t": 3.0,
+            "x": 0.5,
+            "y": 0.73,
+            "skala": 1.05
+          }
+        ],
+        "tepi": {
+          "jenis": "rim",
+          "warna": "var(--aksen)",
+          "tebal": 6,
+          "glow": 24
+        },
+        "bayang": true
+      },
+      "lapisan": {
+        "mode_video": "cutout",
+        "latar_gerak": [
+          "parallax-grid"
+        ]
+      },
+      "teks_anim": {
+        "gaya": "stagger",
+        "masuk": "naik",
+        "ease": "power2.out",
+        "stagger": 0.08
+      },
+      "particles": "ambient-dust",
+      "particle_density": 0.42,
+      "fx": [
+        {
+          "id": "FX_PUNCH_IN",
+          "params": {
+            "amount": 0.05,
+            "decay": 0.6
+          }
+        },
+        {
+          "id": "FX_BG_DEPTH"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "mulai": 3.0,
+      "selesai": 5.5,
+      "komposisi": "video_frame",
+      "mode_visual": "A",
+      "judul": "Ambil jeda sejenak",
+      "teks": [
+        "pelan tapi ajek"
+      ],
+      "zona_teks": "bawah",
+      "transisi": "liquid",
+      "transisi_durasi": 0.45,
+      "bingkai_video": {
+        "aktif": true,
+        "sumber": "asli",
+        "rect": [
+          {
+            "t": 0,
+            "x": 0.07,
+            "y": 0.15,
+            "w": 0.77,
+            "h": 0.36,
+            "r": 32
+          },
+          {
+            "t": 2.5,
+            "x": 0.09,
+            "y": 0.155,
+            "w": 0.73,
+            "h": 0.35,
+            "r": 44
+          }
+        ],
+        "gerak": "float",
+        "gaya": {
+          "radius": 32,
+          "border": {
+            "warna": "var(--aksen)",
+            "tebal": 4
+          },
+          "bayang": true,
+          "glow": 18,
+          "grade": "natural"
+        },
+        "isi_gambar": "cover"
+      },
+      "teks_anim": {
+        "gaya": "reveal",
+        "masuk": "naik"
+      },
+      "particles": "bokeh-night",
+      "particle_density": 0.3,
+      "mg": [
+        {
+          "id": "MG_FRAME_CHROME",
+          "params": {
+            "gaya": "sudut"
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "mulai": 5.5,
+      "selesai": 7.5,
+      "komposisi": "kinetic_typo",
+      "mode_visual": "B",
+      "judul": "Fokus pada yang penting",
+      "teks": [
+        "Fokus",
+        "pada",
+        "yang penting"
+      ],
+      "transisi": "morph",
+      "lapisan": {
+        "latar_gerak": [
+          "aurora-flow",
+          "parallax-grid"
+        ]
+      },
+      "teks_anim": {
+        "gaya": "stagger",
+        "masuk": "pop"
+      },
+      "particles": "rising-sparks",
+      "particle_density": 0.34
+    },
+    {
+      "id": 4,
+      "mulai": 7.5,
+      "selesai": 10.0,
+      "komposisi": "split_screen",
+      "mode_visual": "C",
+      "judul": "Tetap tenang dan fokus",
+      "zona_teks": "atas",
+      "fokus_y": 0.34,
+      "transisi": "slide_up",
+      "particles": "rain-mist",
+      "particle_density": 0.3,
+      "mg": [
+        {
+          "id": "MG_PHONE_MOCKUP",
+          "params": {
+            "header": "Catatan Hari Ini",
+            "messages": [
+              "Satu tujuan",
+              "Satu tindakan",
+              "Lanjutkan dengan sabar"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "mulai": 10.0,
+      "selesai": 12.0,
+      "komposisi": "aroll",
+      "mode_visual": "A",
+      "subjek_pos": "kanan",
+      "zona_teks": "atas",
+      "transisi": "dissolve_soft",
+      "subjek": {
+        "aktif": true,
+        "gerak": "geser",
+        "pos": [
+          {
+            "t": 0,
+            "x": 0.5,
+            "y": 0.62,
+            "skala": 1.0
+          },
+          {
+            "t": 0.8,
+            "x": 0.6,
+            "y": 0.64,
+            "skala": 1.03
+          }
+        ],
+        "tepi": {
+          "jenis": "glow",
+          "warna": "var(--aksen2)",
+          "glow": 28
+        }
+      },
+      "particles": "ambient-dust",
+      "particle_density": 0.25,
+      "mg": [
+        {
+          "id": "MG_SUBJECT_CALLOUT",
+          "params": {
+            "text": "Mulai hari ini",
+            "sisi": "kiri"
+          }
+        }
+      ],
+      "sfx": [
+        {
+          "name": "wisdom_chime",
+          "at": 0.35,
+          "volume": 0.3
+        }
+      ]
+    }
+  ],
+  "thumb": {
+    "detik": 1.2,
+    "teks": "MULAI DARI YANG KECIL",
+    "layout": "left",
+    "text_side": "auto",
+    "varian": "berlapis"
+  }
+}

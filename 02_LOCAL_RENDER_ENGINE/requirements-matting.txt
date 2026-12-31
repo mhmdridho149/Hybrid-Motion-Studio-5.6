@@ -1,0 +1,6 @@
+# Opsional: subject matting. Default engine = MODNet ONNX (ringan + tepi rambut lebih halus).
+# onnxruntime menjalankan MODNet. Model modnet.onnx diunduh via env HMS_MODNET_URL atau ditaruh manual
+# di engine/assets/models/modnet.onnx.
+onnxruntime>=1.17
+# Fallback opsional: rembg U2-NetP (model u2netp diunduh saat pertama dipakai).
+rembg[cpu]>=2.0.98
