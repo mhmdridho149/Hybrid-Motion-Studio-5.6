@@ -116,6 +116,12 @@ def collect_deliverables(slug: str, proj_path: Path, mode: str) -> Path:
                 dest.parent.mkdir(parents=True, exist_ok=True)
                 shutil.copy2(item, dest)
 
+    # Ambil semua file video/thumbnail hasil render meskipun slug input berbeda dari plan["slug"]
+    for pattern in ("hasil_*.mp4", "pratinjau_*.mp4", "*_kandidat_thumb.jpg"):
+        for src in proj_path.glob(pattern):
+            if src.is_file():
+                shutil.copy2(src, export_dir / src.name)
+
     keep_names = [
         f"hasil_{slug}.mp4",
         f"pratinjau_{slug}.mp4",
@@ -170,6 +176,24 @@ def main():
         run_step("siapkan", slug)
 
     scene_plan = proj_path / "scene_plan.json"
+    if scene_plan.is_file():
+        try:
+            import json
+            plan_data = json.loads(scene_plan.read_text(encoding="utf-8"))
+            plan_slug = sanitize_slug(str(plan_data.get("slug") or ""))
+            if plan_slug and plan_slug != slug:
+                target_proj = PROYEK_DIR / plan_slug
+                target_proj.mkdir(parents=True, exist_ok=True)
+                for item in proj_path.iterdir():
+                    if item.is_file() and item.name != "BACA.txt":
+                        shutil.move(str(item), str(target_proj / item.name))
+                slug = plan_slug
+                proj_path = target_proj
+                scene_plan = proj_path / "scene_plan.json"
+                print(f"Menyelaraskan nama proyek sesuai scene_plan.json: {slug}", flush=True)
+        except Exception as exc:
+            print(f"Catatan pembacaan slug scene_plan.json: {exc}", flush=True)
+
     if not scene_plan.is_file():
         print("scene_plan.json belum ada -> membuat paket Handoff untuk Claude...", flush=True)
         run_step("handoff", slug)
