@@ -1,0 +1,93 @@
+name: HMS Cloud Render (Releases Queue)
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_id:
+        description: 'ID Proyek GitHub Draft Release'
+        required: true
+
+concurrency:
+  group: hms-render-queue
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  render-video:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 1. Ambil Kode Engine
+        uses: actions/checkout@v4
+
+      - name: 2. Deteksi Struktur Folder Engine
+        id: paths
+        run: |
+          if [ -d "02_LOCAL_RENDER_ENGINE/engine" ]; then
+            echo "engine_dir=02_LOCAL_RENDER_ENGINE" >> "$GITHUB_OUTPUT"
+          else
+            echo "engine_dir=." >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: 3. Pasang FFmpeg dan Font Sistem
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fontconfig fonts-liberation unzip
+          sudo mkdir -p /usr/local/share/fonts/hms
+          sudo cp -r "${{ steps.paths.outputs.engine_dir }}/engine/assets/fonts/"* /usr/local/share/fonts/hms/ || true
+          sudo fc-cache -f -v
+
+      - name: 4. Siapkan Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: 'pip'
+          cache-dependency-path: |
+            **/requirements.txt
+            **/requirements-matting.txt
+
+      - name: 5. Siapkan Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: 6. Pasang Pustaka Python, Node & Chromium Playwright
+        working-directory: ${{ steps.paths.outputs.engine_dir }}
+        run: |
+          python -m pip install --upgrade pip requests
+          pip install -r requirements.txt || pip install numpy Pillow opencv-python-headless playwright
+          if [ -f requirements-matting.txt ]; then
+            pip install -r requirements-matting.txt || true
+          fi
+          if [ -f package.json ]; then
+            npm ci || npm install || true
+          fi
+          python -m playwright install chromium --with-deps
+
+      - name: 7. Cache Model Penghapus Latar (Matting)
+        uses: actions/cache@v4
+        id: cache-models
+        with:
+          path: |
+            02_LOCAL_RENDER_ENGINE/engine/assets/models
+            engine/assets/models
+            ~/.u2net
+            ~/.cache/huggingface
+          key: hms-5.6-models-v1
+
+      - name: Unduh Model Matting (Opsional)
+        if: steps.cache-models.outputs.cache-hit != 'true'
+        working-directory: ${{ steps.paths.outputs.engine_dir }}
+        run: |
+          python engine/scripts/unduh_model_matting.py || true
+
+      - name: 8. Jalankan Render Cloud & Bersihkan Input Otomatis
+        env:
+          RELEASE_ID: ${{ github.event.inputs.release_id }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python cloud_bridge.py
