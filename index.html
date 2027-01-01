@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid Motion Studio 5.6 — Cloud Queue Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans antialiased">
+  <div class="max-w-5xl mx-auto px-4 py-8">
+    <!-- Header -->
+    <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-800 pb-6 mb-8">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-flex h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+          <h1 class="text-2xl font-bold tracking-tight text-white">Hybrid Motion Studio <span class="text-emerald-400">5.6</span></h1>
+        </div>
+        <p class="text-sm text-slate-400 mt-1">
+          Arsitektur Aman Tanpa Token di Browser: Cloudflare Worker Proxy + GitHub Draft Releases (2 GB/file) + Antrian FIFO.
+        </p>
+      </div>
+      <div class="flex items-center gap-2 self-start">
+        <button onclick="toggleGuide()" class="text-xs bg-slate-900 hover:bg-slate-800 text-slate-300 px-3 py-2 rounded-lg border border-slate-700 transition">
+          📘 Panduan Setup
+        </button>
+        <button onclick="toggleConfig()" class="text-xs bg-emerald-600/20 hover:bg-emerald-600/30 text-emerald-300 px-3.5 py-2 rounded-lg border border-emerald-500/40 font-medium transition">
+          ⚙️ Koneksi Worker
+        </button>
+      </div>
+    </header>
+
+    <!-- Setup Guide -->
+    <section id="guidePanel" class="hidden bg-slate-900/90 border border-slate-800 rounded-2xl p-6 mb-8 text-xs text-slate-300 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-semibold text-white">Ringkasan Pemasangan ($0 Tanpa Kartu Kredit)</h2>
+        <button onclick="toggleGuide()" class="text-slate-400 hover:text-white">Tutup ✕</button>
+      </div>
+      <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+        <li>Unggah <code class="text-emerald-300">.github/workflows/render-cloud.yml</code>, <code class="text-emerald-300">cloud_bridge.py</code>, dan <code class="text-emerald-300">docs/index.html</code> ke repositori GitHub Anda.</li>
+        <li>Di <strong class="text-white">dash.cloudflare.com → Compute (Workers & Pages)</strong>, buat Worker baru, tempel isi <code class="text-emerald-300">cloudflare-worker/worker.js</code>, lalu simpan Secrets: <code class="text-sky-300">GITHUB_TOKEN</code>, <code class="text-sky-300">GITHUB_OWNER</code>, <code class="text-sky-300">GITHUB_REPO</code>, dan <code class="text-sky-300">STUDIO_KEY</code>.</li>
+        <li>Masukkan <strong class="text-white">URL Cloudflare Worker</strong> dan <strong class="text-white">Kunci Akses Studio (STUDIO_KEY)</strong> pada tombol <strong class="text-emerald-400">⚙️ Koneksi Worker</strong> di kanan atas.</li>
+      </ol>
+    </section>
+
+    <!-- Config Panel -->
+    <section id="configPanel" class="hidden bg-slate-900 border border-slate-800 rounded-2xl p-6 mb-8 shadow-xl">
+      <h2 class="text-base font-semibold text-white mb-1">Pengaturan Koneksi Cloudflare Worker</h2>
+      <p class="text-xs text-slate-400 mb-4">Token GitHub tidak pernah disimpan di browser; semua permintaan diteruskan aman melalui Worker Anda.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">URL Cloudflare Worker</label>
+          <input id="workerUrl" type="url" placeholder="https://hms-proxy.akunanda.workers.dev"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Kunci Akses Studio (STUDIO_KEY)</label>
+          <input id="studioKey" type="password" placeholder="Masukkan kunci akses yang diatur di Worker"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+      </div>
+      <div class="mt-4 flex items-center justify-between">
+        <span id="cfgMsg" class="text-xs text-slate-400"></span>
+        <button onclick="saveConfig()" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-5 py-2 rounded-lg transition">
+          Simpan & Muat Antrean
+        </button>
+      </div>
+    </section>
+
+    <!-- Main Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+      <!-- Left: Drag & Drop Upload -->
+      <section class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-6 self-start">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-white">1. Unggah Bahan Proyek</h2>
+          <span id="stageBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">
+            Menunggu File
+          </span>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-xs text-slate-400 mb-1">Nama Proyek / Episode</label>
+          <input id="projectTitle" type="text" placeholder="Contoh: cerita-pagi (otomatis terbaca dari scene_plan.json)"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <!-- Dropzone -->
+        <div id="dropZone"
+          onclick="document.getElementById('fileInput').click()"
+          class="border-2 border-dashed border-slate-700 hover:border-emerald-500 rounded-2xl p-7 text-center cursor-pointer bg-slate-950/60 transition flex flex-col items-center justify-center min-h-[180px]">
+          <div class="w-11 h-11 rounded-full bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-lg mb-3">
+            ⬆
+          </div>
+          <p class="text-sm font-medium text-white">Seret & jatuhkan file proyek ke sini</p>
+          <p class="text-xs text-slate-400 mt-1 max-w-sm">
+            Mendukung <code class="text-slate-300">.mp4/.mov</code>, audio <code class="text-slate-300">.wav/.mp3</code>, subtitle <code class="text-slate-300">.srt</code>, <code class="text-emerald-400">scene_plan.json</code>, atau <code class="text-slate-300">.zip</code> (hingga 2 GB/file)
+          </p>
+          <input id="fileInput" type="file" multiple class="hidden" onchange="handleFiles(this.files)" />
+        </div>
+
+        <!-- Checklist -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-4 text-[11px]">
+          <div id="chkVideo" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500">🎬 Video</div>
+          <div id="chkAudio" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500">🎙️ Audio VO</div>
+          <div id="chkSrt" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500">💬 Subtitle</div>
+          <div id="chkPlan" class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500">📋 scene_plan</div>
+        </div>
+
+        <!-- Selected List -->
+        <div id="fileListBox" class="hidden mt-4">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+            <span id="fileSummary">0 file dipilih</span>
+            <button onclick="clearFiles()" class="text-rose-400 hover:text-rose-300">Kosongkan</button>
+          </div>
+          <ul id="selectedFilesList" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></ul>
+        </div>
+
+        <!-- Upload Progress -->
+        <div id="uploadBox" class="hidden mt-4 bg-slate-950 border border-slate-800 rounded-xl p-3.5">
+          <div class="flex items-center justify-between text-xs mb-1.5">
+            <span id="uploadLabel" class="text-emerald-300 font-medium">Menyiapkan slot rilis...</span>
+            <span id="uploadPct" class="text-slate-400">0%</span>
+          </div>
+          <div class="w-full bg-slate-800 rounded-full h-2 overflow-hidden">
+            <div id="uploadBar" class="bg-emerald-500 h-2 transition-all duration-200" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button id="btnSubmit" onclick="submitProject()"
+          class="mt-5 w-full bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-semibold py-3.5 rounded-xl transition shadow-lg shadow-emerald-950/50 text-sm">
+          🚀 Kirim ke Antrean Render Cloud
+        </button>
+      </section>
+
+      <!-- Right: Multi-User FIFO Queue & Downloads -->
+      <section class="lg:col-span-6 bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="text-base font-semibold text-white">2. Antrean Render & Hasil Unduhan</h2>
+            <p id="queueSummary" class="text-xs text-slate-400 mt-0.5">Memuat daftar antrean...</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a id="actionsLink" href="#" target="_blank" class="hidden text-xs text-sky-400 hover:underline px-2 py-1">
+              Log Actions ↗
+            </a>
+            <button onclick="refreshJobs()" class="text-xs bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1.5 rounded-lg border border-slate-700 transition">
+              ↻ Segarkan
+            </button>
+          </div>
+        </div>
+
+        <div id="jobsList" class="space-y-3 max-h-[540px] overflow-y-auto pr-1">
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-5 text-center text-xs text-slate-500">
+            Hubungkan Cloudflare Worker untuk melihat antrean dan mengunduh hasil render.
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const CFG_KEY = "hms_worker_releases_cfg_v1";
+    let selectedFiles = [];
+    let pollHandle = null;
+
+    function getConfig() {
+      try {
+        return JSON.parse(localStorage.getItem(CFG_KEY) || "{}");
+      } catch {
+        return {};
+      }
+    }
+
+    function initConfig() {
+      const cfg = getConfig();
+      document.getElementById("workerUrl").value = cfg.workerUrl || "";
+      document.getElementById("studioKey").value = cfg.studioKey || "";
+      if (!cfg.workerUrl) {
+        document.getElementById("configPanel").classList.remove("hidden");
+        document.getElementById("cfgMsg").textContent = "Masukkan URL Cloudflare Worker Anda untuk memulai.";
+      } else {
+        refreshJobs();
+        startAutoPoll();
+      }
+    }
+
+    function saveConfig() {
+      const cfg = {
+        workerUrl: document.getElementById("workerUrl").value.trim().replace(/\/+$/, ""),
+        studioKey: document.getElementById("studioKey").value.trim(),
+      };
+      if (!cfg.workerUrl) {
+        alert("URL Cloudflare Worker wajib diisi.");
+        return;
+      }
+      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
+      document.getElementById("cfgMsg").textContent = "Tersimpan!";
+      setTimeout(() => document.getElementById("configPanel").classList.add("hidden"), 400);
+      refreshJobs();
+      startAutoPoll();
+    }
+
+    function toggleConfig() {
+      document.getElementById("configPanel").classList.toggle("hidden");
+    }
+
+    function toggleGuide() {
+      document.getElementById("guidePanel").classList.toggle("hidden");
+    }
+
+    function authHeaders(extra = {}) {
+      const cfg = getConfig();
+      const h = { ...extra };
+      if (cfg.studioKey) h["Authorization"] = `Bearer ${cfg.studioKey}`;
+      return h;
+    }
+
+    // Drag & Drop handlers
+    const dropZone = document.getElementById("dropZone");
+    ["dragenter", "dragover"].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("border-emerald-400", "bg-emerald-950/20");
+      });
+    });
+    ["dragleave", "drop"].forEach((evt) => {
+      dropZone.addEventListener(evt, (e) => {
+        e.preventDefault();
+        dropZone.classList.remove("border-emerald-400", "bg-emerald-950/20");
+      });
+    });
+    dropZone.addEventListener("drop", (e) => {
+      if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+    });
+
+    async function handleFiles(fileList) {
+      for (const f of Array.from(fileList || [])) {
+        const idx = selectedFiles.findIndex((x) => x.name === f.name);
+        if (idx >= 0) selectedFiles[idx] = f;
+        else selectedFiles.push(f);
+
+        if (f.name.toLowerCase() === "scene_plan.json") {
+          try {
+            const parsed = JSON.parse(await f.text());
+            if (parsed.slug && !document.getElementById("projectTitle").value.trim()) {
+              document.getElementById("projectTitle").value = parsed.slug;
+            }
+          } catch {}
+        }
+      }
+      renderFileUI();
+    }
+
+    function removeFile(idx) {
+      selectedFiles.splice(idx, 1);
+      renderFileUI();
+    }
+
+    function clearFiles() {
+      selectedFiles = [];
+      document.getElementById("fileInput").value = "";
+      renderFileUI();
+    }
+
+    function formatBytes(bytes) {
+      if (!bytes) return "0 B";
+      if (bytes < 1024) return bytes + " B";
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + " KB";
+      return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+    }
+
+    function renderFileUI() {
+      const box = document.getElementById("fileListBox");
+      const list = document.getElementById("selectedFilesList");
+      const badge = document.getElementById("stageBadge");
+      list.innerHTML = "";
+
+      if (selectedFiles.length === 0) {
+        box.classList.add("hidden");
+        badge.textContent = "Menunggu File";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700";
+        ["chkVideo", "chkAudio", "chkSrt", "chkPlan"].forEach((id) => {
+          document.getElementById(id).className = "bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500";
+        });
+        return;
+      }
+
+      box.classList.remove("hidden");
+      let total = 0;
+      let hasVideo = false, hasAudio = false, hasSrt = false, hasPlan = false;
+
+      selectedFiles.forEach((f, idx) => {
+        total += f.size;
+        const lower = f.name.toLowerCase();
+        if (/\.(mp4|mov|m4v|mkv|webm|avi)$/.test(lower)) hasVideo = true;
+        if (/\.(wav|mp3|m4a|aac|flac)$/.test(lower)) hasAudio = true;
+        if (lower.endsWith(".srt")) hasSrt = true;
+        if (lower === "scene_plan.json") hasPlan = true;
+
+        const li = document.createElement("li");
+        li.className = "flex items-center justify-between bg-slate-950 border border-slate-800 rounded-lg px-3 py-1.5 text-xs";
+        li.innerHTML = `
+          <span class="truncate text-slate-200 max-w-[70%]">${f.name}</span>
+          <div class="flex items-center gap-2">
+            <span class="text-slate-500">${formatBytes(f.size)}</span>
+            <button onclick="removeFile(${idx})" class="text-slate-500 hover:text-rose-400">✕</button>
+          </div>
+        `;
+        list.appendChild(li);
+      });
+
+      document.getElementById("fileSummary").textContent = `${selectedFiles.length} file (${formatBytes(total)})`;
+      const setPill = (id, ok) => {
+        document.getElementById(id).className = ok
+          ? "bg-emerald-950/50 border border-emerald-500/40 rounded-lg px-2.5 py-2 text-emerald-300 font-medium"
+          : "bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-2 text-slate-500";
+      };
+      setPill("chkVideo", hasVideo);
+      setPill("chkAudio", hasAudio);
+      setPill("chkSrt", hasSrt);
+      setPill("chkPlan", hasPlan);
+
+      if (hasPlan) {
+        badge.textContent = "Tahap 3: Render Final MP4";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium";
+      } else {
+        badge.textContent = "Tahap 1: Buat Paket Handoff";
+        badge.className = "text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium";
+      }
+    }
+
+    async function submitProject() {
+      const cfg = getConfig();
+      if (!cfg.workerUrl) {
+        toggleConfig();
+        alert("Isi URL Cloudflare Worker terlebih dahulu.");
+        return;
+      }
+      if (selectedFiles.length === 0) {
+        alert("Seret atau pilih file proyek terlebih dahulu.");
+        return;
+      }
+
+      const btn = document.getElementById("btnSubmit");
+      const upBox = document.getElementById("uploadBox");
+      const upBar = document.getElementById("uploadBar");
+      const upLabel = document.getElementById("uploadLabel");
+      const upPct = document.getElementById("uploadPct");
+
+      btn.disabled = true;
+      upBox.classList.remove("hidden");
+      upBar.style.width = "5%";
+      upPct.textContent = "5%";
+      upLabel.textContent = "Membuat ruang proyek di GitHub Draft Release...";
+
+      try {
+        const title = document.getElementById("projectTitle").value.trim() || `proyek-${Date.now()}`;
+        const jobRes = await fetch(`${cfg.workerUrl}/api/jobs`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ title }),
+        });
+        const jobData = await jobRes.json();
+        if (!jobRes.ok) throw new Error(jobData.error || "Gagal membuat ruang proyek.");
+
+        const { releaseId, queuePosition } = jobData;
+
+        for (let i = 0; i < selectedFiles.length; i++) {
+          const f = selectedFiles[i];
+          const pct = 10 + Math.round((i / selectedFiles.length) * 80);
+          upBar.style.width = pct + "%";
+          upPct.textContent = pct + "%";
+          upLabel.textContent = `Mengunggah (${i + 1}/${selectedFiles.length}): ${f.name}`;
+
+          const upRes = await fetch(`${cfg.workerUrl}/api/upload`, {
+            method: "PUT",
+            headers: authHeaders({
+              "X-Release-Id": String(releaseId),
+              "X-Filename": encodeURIComponent(f.name),
+              "Content-Type": f.type || "application/octet-stream",
+            }),
+            body: f,
+          });
+          if (!upRes.ok) {
+            const errObj = await upRes.json().catch(() => ({}));
+            throw new Error(errObj.error || `Gagal mengunggah ${f.name}`);
+          }
+        }
+
+        upBar.style.width = "95%";
+        upPct.textContent = "95%";
+        upLabel.textContent = `Memasukkan ke antrean #${queuePosition} & memicu GitHub Actions...`;
+
+        const rndRes = await fetch(`${cfg.workerUrl}/api/render`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ releaseId }),
+        });
+        const rndData = await rndRes.json();
+        if (!rndRes.ok) throw new Error(rndData.error || "Gagal memicu render.");
+
+        upBar.style.width = "100%";
+        upPct.textContent = "100%";
+        upLabel.textContent = `Masuk antrean #${queuePosition}! Memantau progres...`;
+
+        clearFiles();
+        document.getElementById("projectTitle").value = "";
+        await refreshJobs();
+        startAutoPoll();
+      } catch (err) {
+        upLabel.textContent = "Gagal: " + err.message;
+        alert("Terjadi kesalahan: " + err.message);
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function startAutoPoll() {
+      if (pollHandle) clearInterval(pollHandle);
+      pollHandle = setInterval(refreshJobs, 9000);
+    }
+
+    async function refreshJobs() {
+      const cfg = getConfig();
+      if (!cfg.workerUrl) return;
+
+      try {
+        const res = await fetch(`${cfg.workerUrl}/api/jobs`, { headers: authHeaders() });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById("queueSummary").textContent = data.error || "Gagal memuat antrean.";
+          return;
+        }
+
+        if (data.repoUrl) {
+          const link = document.getElementById("actionsLink");
+          link.href = data.repoUrl;
+          link.classList.remove("hidden");
+        }
+
+        const jobs = data.jobs || [];
+        const activeTotal = jobs.filter((j) => j.status === "queued" || j.status === "rendering").length;
+        document.getElementById("queueSummary").textContent =
+          activeTotal > 0
+            ? `${activeTotal} tugas aktif dalam antrean FIFO • Total ${jobs.length} proyek`
+            : `Antrean kosong (siap langsung render) • ${jobs.length} riwayat proyek`;
+
+        renderJobsList(jobs);
+      } catch {
+        document.getElementById("queueSummary").textContent = "Tidak dapat terhubung ke Worker.";
+      }
+    }
+
+    function renderJobsList(jobs) {
+      const container = document.getElementById("jobsList");
+      if (jobs.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-950 border border-slate-800 rounded-xl p-6 text-center text-xs text-slate-500">
+            Belum ada proyek di antrean. Unggah bahan di panel sebelah kiri untuk memulai.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = "";
+      jobs.forEach((job) => {
+        let badgeHtml = "";
+        if (job.status === "completed") {
+          badgeHtml = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-medium">✓ Selesai</span>`;
+        } else if (job.status === "failed") {
+          badgeHtml = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-medium">✕ Gagal</span>`;
+        } else if (job.status === "rendering") {
+          badgeHtml = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/40 font-medium animate-pulse">⚙ Merender (#${job.queuePosition || 1})</span>`;
+        } else if (job.status === "queued") {
+          badgeHtml = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/40 font-medium">⏳ Antrean #${job.queuePosition || 1}</span>`;
+        } else {
+          badgeHtml = `<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-400 border border-slate-700">Draf</span>`;
+        }
+
+        const outputsHtml = (job.outputs || [])
+          .map(
+            (out) => `
+            <div class="flex items-center justify-between bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-xs">
+              <div class="truncate pr-2">
+                <p class="text-slate-200 font-medium truncate">${out.name}</p>
+                <p class="text-[11px] text-slate-500">${formatBytes(out.size)}</p>
+              </div>
+              <button onclick="downloadAsset('${out.id}', '${out.name.replace(/'/g, "\\'")}')"
+                class="shrink-0 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold px-3 py-1 rounded-lg transition">
+                ⬇ Unduh
+              </button>
+            </div>
+          `
+          )
+          .join("");
+
+        const card = document.createElement("div");
+        card.className = "bg-slate-950 border border-slate-800 rounded-xl p-4 space-y-2.5";
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h3 class="text-sm font-semibold text-white truncate">${job.title}</h3>
+              <p class="text-[11px] text-slate-500">${new Date(job.createdAt).toLocaleString("id-ID")}</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              ${badgeHtml}
+              <button onclick="deleteJob('${job.releaseId}', '${job.title.replace(/'/g, "\\'")}')" title="Hapus proyek & bebaskan ruang"
+                class="text-xs text-slate-500 hover:text-rose-400 px-1.5 py-0.5 rounded">
+                🗑️
+              </button>
+            </div>
+          </div>
+          <p class="text-xs text-slate-400 leading-relaxed">${job.message || ""}</p>
+          ${outputsHtml ? `<div class="pt-1 space-y-1.5">${outputsHtml}</div>` : ""}
+        `;
+        container.appendChild(card);
+      });
+    }
+
+    async function downloadAsset(assetId, filename) {
+      const cfg = getConfig();
+      const url = `${cfg.workerUrl}/api/download?assetId=${encodeURIComponent(assetId)}&filename=${encodeURIComponent(filename)}`;
+      try {
+        const res = await fetch(url, { headers: authHeaders() });
+        if (!res.ok) throw new Error("Gagal mengunduh file.");
+        const blob = await res.blob();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
+
+    async function deleteJob(releaseId, title) {
+      const cfg = getConfig();
+      if (!confirm(`Hapus proyek "${title}" beserta seluruh filenya dari GitHub Releases?`)) return;
+      const res = await fetch(`${cfg.workerUrl}/api/jobs?releaseId=${encodeURIComponent(releaseId)}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (res.ok) refreshJobs();
+    }
+
+    initConfig();
+  </script>
+</body>
+</html>
